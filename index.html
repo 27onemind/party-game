@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>우리 공동체 파티 게임 허브</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- QRCode.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- Pretendard Font -->
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <style>
+    body { font-family: 'Pretendard', sans-serif; background-color: #0f172a; color: #f8fafc; }
+    .card { background-color: #1e293b; border: 1px solid #334155; border-radius: 1rem; }
+    .btn { transition: all 0.15s ease; }
+    .btn:active { transform: scale(0.97); }
+    /* 스크롤바 커스텀 */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== 1. 로그인 / 역할 선택 화면 ==================== -->
+  <div id="view-login" class="flex-1 flex flex-col items-center justify-center p-6 max-w-md mx-auto w-full">
+    <div class="text-center mb-8">
+      <div class="inline-block px-3 py-1 bg-indigo-500/20 text-indigo-300 rounded-full text-sm font-semibold mb-3">
+        🎉 교회 공동체 모임
+      </div>
+      <h1 class="text-3xl font-extrabold tracking-tight text-white mb-2">함께하는 파티 게임</h1>
+      <p class="text-slate-400 text-sm">사용할 이름(닉네임)을 입력하고 입장해 주세요.</p>
+    </div>
+
+    <div class="card p-6 w-full shadow-xl">
+      <label class="block text-sm font-medium text-slate-300 mb-2">이름 / 닉네임</label>
+      <input type="text" id="input-username" maxlength="10" placeholder="예: 홍길동"
+        class="w-full px-4 py-3 bg-slate-900 border border-slate-700 rounded-xl text-white text-lg focus:outline-none focus:border-indigo-500 mb-4" />
+      <p id="login-error" class="text-rose-400 text-sm mb-3 hidden"></p>
+      <button id="btn-join" class="btn w-full py-3.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl text-lg shadow-lg">
+        게임 입장하기
+      </button>
+    </div>
+
+    <div class="mt-8 text-center">
+      <button id="btn-open-host" class="text-slate-500 hover:text-slate-300 text-sm underline underline-offset-4">
+        🖥️ 호스트(삼텐바이미 TV) 화면으로 열기
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 2. 참여자(모바일) 화면 ==================== -->
+  <div id="view-player" class="hidden flex-1 flex flex-col max-w-md mx-auto w-full p-4">
+    <!-- 상단 바 -->
+    <header class="flex items-center justify-between py-3 px-4 card mb-4">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span id="player-display-name" class="font-bold text-white"></span>
+      </div>
+      <div class="text-sm text-amber-400 font-semibold">
+        내 점수: <span id="player-display-score">0</span>점
+      </div>
+    </header>
+
+    <!-- 참여자 게임 컨테이너 -->
+    <main id="player-content" class="flex-1 flex flex-col justify-center">
+      <!-- 동적 렌더링 -->
+    </main>
+  </div>
+
+  <!-- ==================== 3. 호스트(삼텐바이미 TV) 화면 ==================== -->
+  <div id="view-host" class="hidden flex-1 flex flex-col p-6 max-w-7xl mx-auto w-full">
+    <!-- 상단 내비게이션 리모컨 -->
+    <header class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-6 border-b border-slate-800">
+      <div class="flex items-center gap-3">
+        <span class="text-2xl">📺</span>
+        <h1 class="text-xl font-extrabold text-white">공동체 파티 전광판</h1>
+        <span class="px-2.5 py-0.5 bg-slate-800 text-slate-300 rounded-full text-xs">
+          접속자 <strong id="host-player-count" class="text-indigo-400">0</strong>명
+        </span>
+      </div>
+
+      <nav class="flex flex-wrap items-center gap-2">
+        <button onclick="switchGame('lobby')" id="nav-lobby" class="nav-btn btn px-3.5 py-2 rounded-lg text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">
+          🏠 대기실
+        </button>
+        <button onclick="switchGame('balance')" id="nav-balance" class="nav-btn btn px-3.5 py-2 rounded-lg text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">
+          ⚖️ 1. 밸런스 투표
+        </button>
+        <button onclick="switchGame('tmi')" id="nav-tmi" class="nav-btn btn px-3.5 py-2 rounded-lg text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">
+          🕵️ 2. TMI 퀴즈
+        </button>
+        <button onclick="switchGame('liar')" id="nav-liar" class="nav-btn btn px-3.5 py-2 rounded-lg text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">
+          🎭 3. 라이어 게임
+        </button>
+        <button onclick="switchGame('quiz')" id="nav-quiz" class="nav-btn btn px-3.5 py-2 rounded-lg text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">
+          ⚡ 4. 스피드 퀴즈
+        </button>
+        <div class="h-5 w-px bg-slate-700 mx-1"></div>
+        <button onclick="openAdminModal()" class="btn px-3.5 py-2 rounded-lg text-sm font-semibold bg-amber-600/20 text-amber-300 border border-amber-500/30 hover:bg-amber-600/30">
+          ⚙️ 문제/데이터 관리
+        </button>
+        <button onclick="resetAllSession()" class="btn px-3.5 py-2 rounded-lg text-sm font-semibold bg-rose-600/20 text-rose-300 border border-rose-500/30 hover:bg-rose-600/30">
+          🔄 방 초기화
+        </button>
+      </nav>
+    </header>
+
+    <!-- 호스트 메인 전광판 -->
+    <main id="host-content" class="flex-1 flex flex-col">
+      <!-- 동적 렌더링 -->
+    </main>
+  </div>
+
+  <!-- ==================== 4. 호스트 문제/데이터 관리 모달 ==================== -->
+  <div id="modal-admin" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="card w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="flex items-center justify-between p-5 border-b border-slate-700">
+        <h2 class="text-xl font-bold text-white">⚙️ 게임 문제 및 제시어 관리</h2>
+        <button onclick="closeAdminModal()" class="text-slate-400 hover:text-white text-2xl leading-none">&times;</button>
+      </div>
+
+      <!-- 탭 메뉴 -->
+      <div class="flex border-b border-slate-700 bg-slate-900/50 px-5 pt-3 gap-2">
+        <button onclick="switchAdminTab('balance')" id="admin-tab-balance" class="admin-tab px-4 py-2 rounded-t-lg text-sm font-bold bg-slate-800 text-indigo-400">
+          밸런스 투표 문항
+        </button>
+        <button onclick="switchAdminTab('liar')" id="admin-tab-liar" class="admin-tab px-4 py-2 rounded-t-lg text-sm font-bold text-slate-400 hover:text-white">
+          라이어 제시어
+        </button>
+        <button onclick="switchAdminTab('quiz')" id="admin-tab-quiz" class="admin-tab px-4 py-2 rounded-t-lg text-sm font-bold text-slate-400 hover:text-white">
+          스피드 퀴즈 문항
+        </button>
+      </div>
+
+      <!-- 편집 영역 -->
+      <div id="admin-editor-body" class="p-6 overflow-y-auto flex-1 space-y-4">
+        <!-- 동적 렌더링 -->
+      </div>
+
+      <div class="p-4 border-t border-slate-700 bg-slate-900/50 flex justify-between items-center">
+        <button onclick="restoreDefaultGameData()" class="btn px-4 py-2 rounded-lg text-sm bg-slate-800 text-slate-300 hover:bg-slate-700">
+          기본값으로 복원
+        </button>
+        <div class="flex gap-2">
+          <button onclick="closeAdminModal()" class="btn px-4 py-2 rounded-lg text-sm bg-slate-700 text-white hover:bg-slate-600">
+            취소
+          </button>
+          <button onclick="saveAdminData()" class="btn px-6 py-2 rounded-lg text-sm font-bold bg-indigo-600 text-white hover:bg-indigo-500">
+            저장 및 즉시 반영
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== Firebase SDK & 앱 로직 ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, set, get, update, remove, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    // 사용자 파이어베이스 설정
+    const firebaseConfig = {
+      apiKey: "AIzaSyD9XzEL3rGW2uVTlfPTa2vmshSZPw_XPCY",
+      authDomain: "chruch-party-game.firebaseapp.com",
+      databaseURL: "https://chruch-party-game-default-rtdb.firebaseio.com",
+      projectId: "chruch-party-game",
+      storageBucket: "chruch-party-game.firebasestorage.app",
+      messagingSenderId: "405824532805",
+      appId: "1:405824532805:web:1ecf61fa866fead58ece2c"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    // 기본 게임 데이터 초안
+    const DEFAULT_GAME_DATA = {
+      balance: [
+        { q: "평생 한 계절로만 산다면?", a: "폭염의 한여름", b: "혹한의 한겨울" },
+        { q: "수련회 장소를 고른다면?", a: "해외 선교지 풀코스 탐방", b: "국내 5성급 리조트 자유시간" },
+        { q: "평생 한 가지 음식만 먹어야 한다면?", a: "탄산 없는 김빠진 콜라", b: "눅눅하게 눅은 탕수육" },
+        { q: "초능력이 생긴다면?", a: "남의 속마음 100% 읽기", b: "10분 뒤 미래 보기" },
+        { q: "교회 봉사를 하나만 선택한다면?", a: "매주 주일 아침 7시 주차 안내", b: "매주 주일 점심 300인분 설거지" },
+        { q: "카톡 답장 스타일은?", a: "알림 뜨자마자 1초 컷 답장", b: "며칠 묵혔다가 한 번에 답장" },
+        { q: "주말 오후, 갑자기 약속이 취소되었다면?", a: "앗싸! 집에서 쉰다 (내향형)", b: "누구라도 불러낸다 (외향형)" },
+        { q: "나에게 더 힘든 상황은?", a: "처음 보는 사람 10명과 2시간 수다", b: "친한 친구와 2시간 동안 무언 수행" },
+        { q: "여행 스타일을 고른다면?", a: "분 단위로 짠 엑셀 계획표 여행", b: "발길 닿는 대로 무계획 여행" },
+        { q: "과거로 돌아갈 수 있다면?", a: "로또 번호 외워서 10년 전으로", b: "기억 그대로 10살 어린 시절로" },
+        { q: "지금 이 방에서 한 명과 무인도에 가야 한다면?", a: "나와 성향이 정반대인 사람", b: "나와 성향이 똑같은 사람" },
+        { q: "우리 공동체 다음 모임 메뉴로 더 끌리는 것은?", a: "매콤달콤 떡볶이·치킨 파티", b: "든든한 고기·보쌈 파티" }
+      ],
+      liar: {
+        "성경 인물": ["다윗", "모세", "베드로", "바울", "삼손", "노아", "솔로몬", "에스더"],
+        "교회 생활": ["주보", "성가대 가운", "헌금 바구니", "수련회", "새벽기도", "찬양팀", "강대상", "목장(순) 모임"],
+        "음식/간식": ["떡볶이", "붕어빵", "마라탕", "민트초코", "탕후루", "아메리카노", "치킨", "삼겹살"],
+        "장소": ["편의점", "영화관", "놀이공원", "도서관", "헬스장", "카페", "병원", "지하철"],
+        "동물": ["펭귄", "기린", "나무늘보", "판다", "카피바라", "코알라", "캥거루", "고슴도치"]
+      },
+      quiz: [
+        { type: "초성", q: "[성경 초성] ㅅㄹㅁ (지혜의 왕)", options: ["솔로몬", "사무엘", "사울", "스데반"], answer: "솔로몬" },
+        { type: "초성", q: "[성경 초성] ㄱㄹㅇ (다윗이 물맷돌로 쓰러뜨린 거인)", options: ["골리앗", "가브리엘", "기드온", "갈렙"], answer: "골리앗" },
+        { type: "초성", q: "[교회 초성] ㅅㅂㄱㄷ (아침 일찍 교회에 모여 드리는 기도)", options: ["새벽기도", "심방기도", "서원기도", "성별기도"], answer: "새벽기도" },
+        { type: "초성", q: "[음식 초성] ㄱㅊㅉㄱ (한국인의 소울푸드 빨간 국물 요리)", options: ["김치찌개", "고추장찌개", "감자탕", "갈비탕"], answer: "김치찌개" },
+        { type: "초성", q: "[사자성어] ㅇㅅㅇㅈ (한 번의 행동으로 두 가지 이득)", options: ["일석이조", "일사천리", "어부지리", "오매불망"], answer: "일석이조" },
+        { type: "성경", q: "노아의 방주에 탄 노아의 세 아들이 아닌 사람은?", options: ["셈", "함", "야벳", "룻"], answer: "룻" },
+        { type: "성경", q: "예수님이 물 위를 걸으실 때, 같이 걷겠다고 배에서 내린 제자는?", options: ["요한", "베드로", "도마", "안드레"], answer: "베드로" },
+        { type: "성경", q: "구약성경에서 가장 긴 장(176절)이 포함된 성경은?", options: ["창세기", "시편", "이사야", "잠언"], answer: "시편" },
+        { type: "넌센스", q: "세상에서 가장 지루한 중학교는?", options: ["고등학교", "로딩중", "집중", "방학중"], answer: "로딩중" },
+        { type: "상식", q: "다음 중 우리나라 법정 공휴일이 아닌 날은?", options: ["현충일", "제헌절", "개천절", "한글날"], answer: "제헌절" },
+        { type: "상식", q: "에스프레소에 뜨거운 물을 부어 만든 커피 음료는?", options: ["카페라떼", "아메리카노", "카푸치노", "마키아또"], answer: "아메리카노" }
+      ]
+    };
+
+    // 전역 상태
+    let isHost = new URLSearchParams(window.location.search).get("host") === "1";
+    let myName = localStorage.getItem("party_username") || "";
+    let myDeviceId = localStorage.getItem("party_device_id");
+    if (!myDeviceId) {
+      myDeviceId = "dev_" + Math.random().toString(36).substring(2, 12) + Date.now().toString(36);
+      localStorage.setItem("party_device_id", myDeviceId);
+    }
+
+    let state = {
+      players: {},
+      gameState: {
+        currentGame: "lobby", // lobby | balance | tmi | liar | quiz
+        balance: { index: 0, revealed: false, minorityMode: true, showNames: false, votes: {} },
+        tmi: { phase: "collect", currentIndex: 0, revealed: false, submissions: {}, votes: {} },
+        liar: { category: "성경 인물", word: "", liarName: "", started: false, revealed: false, timerEnd: 0 },
+        quiz: { index: 0, revealed: false, startTime: 0, answers: {} }
+      },
+      gameData: JSON.parse(JSON.stringify(DEFAULT_GAME_DATA))
+    };
+
+    let qrGenerated = false;
+    let liarTimerInterval = null;
+
+    // ==================== 초기화 및 DB 리스너 ====================
+    async function init() {
+      // DB에 gameData가 없으면 기본값 업로드
+      const dataSnap = await get(ref(db, "party_game/gameData"));
+      if (!dataSnap.exists()) {
+        await set(ref(db, "party_game/gameData"), DEFAULT_GAME_DATA);
+      }
+
+      // DB에 gameState가 없으면 초기화
+      const stateSnap = await get(ref(db, "party_game/gameState"));
+      if (!stateSnap.exists()) {
+        await set(ref(db, "party_game/gameState"), state.gameState);
+      }
+
+      // 실시간 구독
+      onValue(ref(db, "party_game"), (snapshot) => {
+        const val = snapshot.val();
+        if (!val) return;
+        state.players = val.players || {};
+        if (val.gameState) {
+          state.gameState = {
+            ...state.gameState,
+            ...val.gameState,
+            balance: { ...state.gameState.balance, ...(val.gameState.balance || {}) },
+            tmi: { ...state.gameState.tmi, ...(val.gameState.tmi || {}) },
+            liar: { ...state.gameState.liar, ...(val.gameState.liar || {}) },
+            quiz: { ...state.gameState.quiz, ...(val.gameState.quiz || {}) }
+          };
+        }
+        if (val.gameData) {
+          state.gameData = val.gameData;
+        }
+
+        // 참여자 강제 퇴장 확인
+        if (!isHost && myName) {
+          if (!state.players[myName] || state.players[myName].deviceId !== myDeviceId) {
+            myName = "";
+            localStorage.removeItem("party_username");
+            showLogin();
+            return;
+          }
+        }
+
+        render();
+      });
+
+      // 초기 진입 분기
+      if (isHost) {
+        showHost();
+      } else if (myName) {
+        const pSnap = await get(ref(db, `party_game/players/${myName}`));
+        if (pSnap.exists() && pSnap.val().deviceId === myDeviceId) {
+          showPlayer();
+        } else {
+          myName = "";
+          localStorage.removeItem("party_username");
+          showLogin();
+        }
+      } else {
+        showLogin();
+      }
+    }
+
+    // ==================== 화면 전환 헬퍼 ====================
+    function showLogin() {
+      document.getElementById("view-login").classList.remove("hidden");
+      document.getElementById("view-player").classList.add("hidden");
+      document.getElementById("view-host").classList.add("hidden");
+    }
+
+    function showPlayer() {
+      document.getElementById("view-login").classList.add("hidden");
+      document.getElementById("view-player").classList.remove("hidden");
+      document.getElementById("view-host").classList.add("hidden");
+      render();
+    }
+
+    function showHost() {
+      isHost = true;
+      document.getElementById("view-login").classList.add("hidden");
+      document.getElementById("view-player").classList.add("hidden");
+      document.getElementById("view-host").classList.remove("hidden");
+      render();
+    }
+
+    // ==================== 로그인 / 입장 처리 ====================
+    document.getElementById("btn-join").addEventListener("click", async () => {
+      const input = document.getElementById("input-username");
+      const errEl = document.getElementById("login-error");
+      const name = input.value.trim().replace(/[.#$\[\]\/]/g, "");
+
+      if (!name) {
+        errEl.textContent = "이름을 입력해 주세요!";
+        errEl.classList.remove("hidden");
+        return;
+      }
+
+      const playerRef = ref(db, `party_game/players/${name}`);
+      const snap = await get(playerRef);
+
+      if (snap.exists()) {
+        const existing = snap.val();
+        if (existing.deviceId !== myDeviceId) {
+          errEl.textContent = "이미 사용 중인 이름입니다. 뒤에 숫자나 별명을 붙여주세요!";
+          errEl.classList.remove("hidden");
+          return;
+        }
+      } else {
+        await set(playerRef, {
+          name: name,
+          deviceId: myDeviceId,
+          score: 0,
+          joinedAt: Date.now()
+        });
+      }
+
+      myName = name;
+      localStorage.setItem("party_username", name);
+      errEl.classList.add("hidden");
+      showPlayer();
+    });
+
+    document.getElementById("btn-open-host").addEventListener("click", () => {
+      const url = new URL(window.location.href);
+      url.searchParams.set("host", "1");
+      window.history.pushState({}, "", url);
+      showHost();
+    });
+
+    // ==================== 메인 렌더링 분기 ====================
+    function render() {
+      if (isHost) {
+        renderHost();
+      } else if (myName) {
+        renderPlayer();
+      }
+    }
+
+    // ==================== 호스트(TV) 렌더링 ====================
+    function renderHost() {
+      const playerList = Object.values(state.players);
+      document.getElementById("host-player-count").textContent = playerList.length;
+
+      // 상단 탭 활성화 표시
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        btn.classList.remove("bg-indigo-600", "text-white");
+        btn.classList.add("bg-slate-800", "text-slate-300");
+      });
+      const activeNav = document.getElementById(`nav-${state.gameState.currentGame}`);
+      if (activeNav) {
+        activeNav.classList.remove("bg-slate-800", "text-slate-300");
+        activeNav.classList.add("bg-indigo-600", "text-white");
+      }
+
+      const container = document.getElementById("host-content");
+      const g = state.gameState.currentGame;
+
+      if (g === "lobby") renderHostLobby(container, playerList);
+      else if (g === "balance") renderHostBalance(container, playerList);
+      else if (g === "tmi") renderHostTmi(container, playerList);
+      else if (g === "liar") renderHostLiar(container, playerList);
+      else if (g === "quiz") renderHostQuiz(container, playerList);
+    }
+
+    // 1) 호스트 - 대기실
+    function renderHostLobby(container, playerList) {
+      const joinUrl = window.location.origin + window.location.pathname;
+      container.innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 flex-1">
+          <!-- 좌측 QR코드 카드 -->
+          <div class="card p-8 flex flex-col items-center justify-center text-center">
+            <span class="px-3 py-1 bg-indigo-500/20 text-indigo-300 rounded-full text-sm font-bold mb-4">📱 스마트폰으로 스캔하세요</span>
+            <div id="qrcode-box" class="bg-white p-4 rounded-2xl shadow-lg mb-4"></div>
+            <p class="text-slate-300 font-semibold text-lg mb-1">카메라로 QR코드를 찍어 입장!</p>
+            <p class="text-slate-500 text-xs break-all">${joinUrl}</p>
+          </div>
+
+          <!-- 우측 참여자 명단 및 랭킹 -->
+          <div class="card p-8 lg:col-span-2 flex flex-col">
+            <div class="flex items-center justify-between mb-6">
+              <h2 class="text-2xl font-bold text-white">현재 입장한 지체들 (${playerList.length}명)</h2>
+              <span class="text-sm text-slate-400">이름 옆 [X]를 누르면 내보낼 수 있습니다</span>
+            </div>
+
+            ${playerList.length === 0 ? `
+              <div class="flex-1 flex flex-col items-center justify-center text-slate-500 py-12">
+                <p class="text-4xl mb-3">⏳</p>
+                <p class="text-lg">아직 입장한 사람이 없습니다. QR코드로 접속해 주세요!</p>
+              </div>
+            ` : `
+              <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                ${playerList.sort((a, b) => b.score - a.score).map((p, idx) => `
+                  <div class="bg-slate-800/90 border border-slate-700 rounded-xl p-4 flex items-center justify-between">
+                    <div>
+                      <div class="font-bold text-lg text-white flex items-center gap-1.5">
+                        ${idx === 0 && p.score > 0 ? '👑' : ''} ${p.name}
+                      </div>
+                      <div class="text-xs text-amber-400 font-semibold mt-0.5">${p.score}점</div>
+                    </div>
+                    <button onclick="kickPlayer('${p.name}')" title="내보내기" class="text-slate-500 hover:text-rose-400 font-bold px-2 py-1 rounded">
+                      ✕
+                    </button>
+                  </div>
+                `).join("")}
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+
+      const qrBox = document.getElementById("qrcode-box");
+      if (qrBox) {
+        new QRCode(qrBox, { text: joinUrl, width: 200, height: 200 });
+      }
+    }
+
+    // 2) 호스트 - 밸런스 투표
+    function renderHostBalance(container, playerList) {
+      const list = state.gameData.balance || [];
+      const bState = state.gameState.balance;
+      const idx = Math.min(bState.index, Math.max(0, list.length - 1));
+      const item = list[idx] || { q: "등록된 질문이 없습니다.", a: "A", b: "B" };
+
+      const votes = bState.votes || {};
+      const voteEntries = Object.entries(votes);
+      const aVoters = voteEntries.filter(([_, v]) => v === "A").map(([k]) => k);
+      const bVoters = voteEntries.filter(([_, v]) => v === "B").map(([k]) => k);
+      const totalVotes = aVoters.length + bVoters.length;
+      const aPct = totalVotes ? Math.round((aVoters.length / totalVotes) * 100) : 0;
+      const bPct = totalVotes ? 100 - aPct : 0;
+
+      // 소수파 판별
+      let winnerSide = null;
+      if (bState.revealed && bState.minorityMode && totalVotes > 0 && aVoters.length !== bVoters.length) {
+        winnerSide = aVoters.length < bVoters.length ? "A" : "B";
+      }
+
+      container.innerHTML = `
+        <div class="card p-8 flex-1 flex flex-col justify-between">
+          <!-- 상단 옵션 바 -->
+          <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+            <div class="flex items-center gap-3">
+              <span class="px-3 py-1 bg-indigo-500/20 text-indigo-300 rounded-lg font-bold">Q ${idx + 1} / ${list.length}</span>
+              <label class="flex items-center gap-2 text-sm text-slate-300 cursor-pointer bg-slate-800 px-3 py-1.5 rounded-lg">
+                <input type="checkbox" ${bState.minorityMode ? "checked" : ""} onchange="toggleBalanceOption('minorityMode', this.checked)" class="accent-indigo-500" />
+                <span>소수파 승리 룰 (+10점)</span>
+              </label>
+              <label class="flex items-center gap-2 text-sm text-slate-300 cursor-pointer bg-slate-800 px-3 py-1.5 rounded-lg">
+                <input type="checkbox" ${bState.showNames ? "checked" : ""} onchange="toggleBalanceOption('showNames', this.checked)" class="accent-indigo-500" />
+                <span>투표자 이름 공개</span>
+              </label>
+            </div>
+            <div class="text-lg font-bold text-emerald-400">
+              투표 현황: ${totalVotes} / ${playerList.length}명 완료
+            </div>
+          </div>
+
+          <!-- 질문 타이틀 -->
+          <div class="text-center my-4">
+            <h2 class="text-3xl md:text-4xl font-extrabold text-white leading-snug">${item.q}</h2>
+          </div>
+
+          <!-- A vs B 카드 -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 my-6">
+            <!-- A -->
+            <div class="p-8 rounded-2xl border-2 ${winnerSide === 'A' ? 'border-amber-400 bg-amber-500/10' : 'border-blue-500/40 bg-blue-950/30'} flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-3">
+                  <span class="px-3 py-1 bg-blue-600 text-white font-black rounded-lg text-lg">A</span>
+                  ${winnerSide === 'A' ? '<span class="px-3 py-1 bg-amber-400 text-slate-900 font-extrabold rounded-full text-sm">🏆 소수파 승리!</span>' : ''}
+                </div>
+                <p class="text-2xl md:text-3xl font-bold text-white">${item.a}</p>
+              </div>
+              ${bState.revealed ? `
+                <div class="mt-6 pt-4 border-t border-slate-700">
+                  <div class="flex justify-between text-2xl font-black text-blue-400 mb-2">
+                    <span>${aVoters.length}표</span>
+                    <span>${aPct}%</span>
+                  </div>
+                  <div class="w-full bg-slate-800 h-4 rounded-full overflow-hidden">
+                    <div class="bg-blue-500 h-full transition-all duration-500" style="width: ${aPct}%"></div>
+                  </div>
+                  ${bState.showNames ? `<p class="mt-3 text-sm text-slate-300">${aVoters.join(", ") || "없음"}</p>` : ""}
+                </div>
+              ` : ""}
+            </div>
+
+            <!-- B -->
+            <div class="p-8 rounded-2xl border-2 ${winnerSide === 'B' ? 'border-amber-400 bg-amber-500/10' : 'border-rose-500/40 bg-rose-950/30'} flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-3">
+                  <span class="px-3 py-1 bg-rose-600 text-white font-black rounded-lg text-lg">B</span>
+                  ${winnerSide === 'B' ? '<span class="px-3 py-1 bg-amber-400 text-slate-900 font-extrabold rounded-full text-sm">🏆 소수파 승리!</span>' : ''}
+                </div>
+                <p class="text-2xl md:text-3xl font-bold text-white">${item.b}</p>
+              </div>
+              ${bState.revealed ? `
+                <div class="mt-6 pt-4 border-t border-slate-700">
+                  <div class="flex justify-between text-2xl font-black text-rose-400 mb-2">
+                    <span>${bVoters.length}표</span>
+                    <span>${bPct}%</span>
+                  </div>
+                  <div class="w-full bg-slate-800 h-4 rounded-full overflow-hidden">
+                    <div class="bg-rose-500 h-full transition-all duration-500" style="width: ${bPct}%"></div>
+                  </div>
+                  ${bState.showNames ? `<p class="mt-3 text-sm text-slate-300">${bVoters.join(", ") || "없음"}</p>` : ""}
+                </div>
+              ` : ""}
+            </div>
+          </div>
+
+          <!-- 하단 진행 버튼 -->
+          <div class="flex items-center justify-between pt-4 border-t border-slate-800">
+            <button onclick="changeBalanceIndex(${idx - 1})" ${idx === 0 ? "disabled" : ""} class="btn px-5 py-3 rounded-xl bg-slate-800 text-white font-bold disabled:opacity-40">
+              ◀ 이전 문제
+            </button>
+
+            ${!bState.revealed ? `
+              <button onclick="revealBalance()" class="btn px-8 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-lg shadow-lg">
+                📊 투표 결과 공개하기
+              </button>
+            ` : `
+              <button onclick="changeBalanceIndex(${idx + 1})" ${idx >= list.length - 1 ? "disabled" : ""} class="btn px-8 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-lg shadow-lg disabled:opacity-40">
+                다음 문제로 ▶
+              </button>
+            `}
+
+            <button onclick="changeBalanceIndex(${idx + 1})" ${idx >= list.length - 1 ? "disabled" : ""} class="btn px-5 py-3 rounded-xl bg-slate-800 text-white font-bold disabled:opacity-40">
+              건너뛰기 ▶
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    // 3) 호스트 - TMI 퀴즈
+    function renderHostTmi(container, playerList) {
+      const tState = state.gameState.tmi;
+      const submissions = Object.entries(tState.submissions || {}); // [name, text]
+
+      if (tState.phase === "collect") {
+        container.innerHTML = `
+          <div class="card p-8 flex-1 flex flex-col items-center justify-center text-center">
+            <span class="px-4 py-1.5 bg-purple-500/20 text-purple-300 rounded-full font-bold mb-4">🕵️ 1단계: 익명 TMI 수집</span>
+            <h2 class="text-3xl md:text-4xl font-extrabold text-white mb-4">스마트폰에 나만의 TMI를 1줄 적어주세요!</h2>
+            <p class="text-slate-400 text-lg mb-8">예시: "사실 모태신앙이 아니다", "매운 걸 전혀 못 먹는다", "특이한 자격증이 있다"</p>
+
+            <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-6 max-w-xl w-full mb-8">
+              <div class="text-2xl font-black text-emerald-400 mb-3">
+                제출 완료: ${submissions.length} / ${playerList.length}명
+              </div>
+              <div class="flex flex-wrap justify-center gap-2">
+                ${playerList.map(p => {
+                  const done = Boolean(tState.submissions && tState.submissions[p.name]);
+                  return `<span class="px-3 py-1 rounded-full text-sm font-semibold ${done ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-slate-700 text-slate-400'}">
+                    ${done ? '✅' : '⏳'} ${p.name}
+                  </span>`;
+                }).join("")}
+              </div>
+            </div>
+
+            <button onclick="startTmiQuiz()" ${submissions.length === 0 ? "disabled" : ""} class="btn px-8 py-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-xl shadow-lg disabled:opacity-40">
+              퀴즈 시작하기 (${submissions.length}개 문제) ▶
+            </button>
+          </div>
+        `;
+      } else {
+        const idx = Math.min(tState.currentIndex, Math.max(0, submissions.length - 1));
+        const [author, text] = submissions[idx] || ["없음", "제출된 TMI가 없습니다."];
+        const votes = tState.votes || {};
+        const voteCount = Object.keys(votes).length;
+
+        // 득표 집계
+        const tally = {};
+        Object.values(votes).forEach(target => {
+          tally[target] = (tally[target] || 0) + 1;
+        });
+
+        container.innerHTML = `
+          <div class="card p-8 flex-1 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="px-3 py-1 bg-purple-500/20 text-purple-300 rounded-lg font-bold">TMI 문제 ${idx + 1} / ${submissions.length}</span>
+              <span class="text-emerald-400 font-bold text-lg">투표 완료: ${voteCount} / ${playerList.length}명</span>
+            </div>
+
+            <div class="my-8 text-center">
+              <p class="text-slate-400 text-lg mb-3">다음 TMI의 주인공은 누구일까요?</p>
+              <div class="bg-slate-900 border-2 border-purple-500/40 rounded-2xl p-8 max-w-3xl mx-auto shadow-inner">
+                <p class="text-3xl md:text-4xl font-extrabold text-white leading-relaxed">"${text}"</p>
+              </div>
+            </div>
+
+            ${tState.revealed ? `
+              <div class="bg-emerald-950/40 border border-emerald-500/40 rounded-2xl p-6 text-center max-w-2xl mx-auto w-full mb-6">
+                <p class="text-sm text-emerald-300 font-bold mb-1">정답 주인공은 바로...</p>
+                <p class="text-4xl font-black text-white mb-4">🎉 ${author} 🎉</p>
+                <div class="flex flex-wrap justify-center gap-2">
+                  ${Object.entries(tally).map(([name, cnt]) => `
+                    <span class="px-3 py-1 rounded-lg text-sm ${name === author ? 'bg-emerald-600 text-white font-bold' : 'bg-slate-800 text-slate-300'}">
+                      ${name}: ${cnt}표
+                    </span>
+                  `).join("")}
+                </div>
+              </div>
+            ` : ""}
+
+            <div class="flex items-center justify-between pt-4 border-t border-slate-800">
+              <button onclick="resetTmiToCollect()" class="btn px-4 py-3 rounded-xl bg-slate-800 text-slate-300 font-bold text-sm">
+                ↺ 다시 수집하기
+              </button>
+
+              ${!tState.revealed ? `
+                <button onclick="revealTmi()" class="btn px-8 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-lg">
+                  🎯 주인공 공개하기
+                </button>
+              ` : `
+                <button onclick="nextTmi(${idx + 1})" ${idx >= submissions.length - 1 ? "disabled" : ""} class="btn px-8 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-lg disabled:opacity-40">
+                  다음 TMI ▶
+                </button>
+              `}
+
+              <div class="w-24"></div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    // 4) 호스트 - 라이어 게임
+    function renderHostLiar(container, playerList) {
+      const lState = state.gameState.liar;
+      const categories = Object.keys(state.gameData.liar || {});
+
+      container.innerHTML = `
+        <div class="card p-8 flex-1 flex flex-col justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <span class="text-lg font-bold text-slate-300">주제 선택:</span>
+              <select id="liar-cat-select" onchange="selectLiarCategory(this.value)" class="bg-slate-800 border border-slate-600 text-white rounded-xl px-4 py-2 font-bold">
+                ${categories.map(c => `<option value="${c}" ${lState.category === c ? "selected" : ""}>${c}</option>`).join("")}
+              </select>
+            </div>
+            <button onclick="startLiarRound()" class="btn px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold shadow-lg">
+              🎲 새 제시어 배부하기
+            </button>
+          </div>
+
+          <div class="my-8 text-center flex-1 flex flex-col items-center justify-center">
+            ${!lState.started ? `
+              <p class="text-5xl mb-4">🎭</p>
+              <h2 class="text-3xl font-extrabold text-white mb-2">주제를 고르고 [새 제시어 배부하기]를 눌러주세요</h2>
+              <p class="text-slate-400">참여자 스마트폰에 각자의 제시어(또는 라이어 여부)가 비밀리에 전송됩니다.</p>
+            ` : `
+              <span class="px-4 py-1.5 bg-amber-500/20 text-amber-300 rounded-full font-bold text-lg mb-4">
+                이번 라운드 주제: ${lState.category}
+              </span>
+              <h2 class="text-4xl font-extrabold text-white mb-6">
+                각자 스마트폰을 확인하고 한 명씩 설명해 주세요!
+              </h2>
+              <div id="liar-timer-display" class="text-5xl font-black text-indigo-400 mb-6 font-mono">03:00</div>
+
+              ${lState.revealed ? `
+                <div class="bg-rose-950/50 border-2 border-rose-500 rounded-2xl p-6 max-w-xl w-full animate-fade-in">
+                  <p class="text-rose-300 font-bold mb-1">이번 판의 라이어는...</p>
+                  <p class="text-4xl font-black text-white mb-3">😈 ${lState.liarName} 😈</p>
+                  <p class="text-slate-300 text-lg">정답 제시어: <strong class="text-amber-300">${lState.word}</strong></p>
+                </div>
+              ` : `
+                <button onclick="revealLiar()" class="btn px-8 py-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xl shadow-lg">
+                  🚨 라이어 및 제시어 공개
+                </button>
+              `}
+            `}
+          </div>
+
+          <div class="text-center text-sm text-slate-500">
+            * 최소 3명 이상 접속해 있어야 라이어가 정상 배정됩니다.
+          </div>
+        </div>
+      `;
+
+      // 타이머 가동
+      if (liarTimerInterval) clearInterval(liarTimerInterval);
+      if (lState.started && !lState.revealed && lState.timerEnd) {
+        const updateTimer = () => {
+          const el = document.getElementById("liar-timer-display");
+          if (!el) return;
+          const remain = Math.max(0, Math.floor((lState.timerEnd - Date.now()) / 1000));
+          const m = String(Math.floor(remain / 60)).padStart(2, "0");
+          const s = String(remain % 60).padStart(2, "0");
+          el.textContent = `${m}:${s}`;
+          if (remain === 0) clearInterval(liarTimerInterval);
+        };
+        updateTimer();
+        liarTimerInterval = setInterval(updateTimer, 1000);
+      }
+    }
+
+    // 5) 호스트 - 스피드 퀴즈
+    function renderHostQuiz(container, playerList) {
+      const list = state.gameData.quiz || [];
+      const qState = state.gameState.quiz;
+      const idx = Math.min(qState.index, Math.max(0, list.length - 1));
+      const item = list[idx] || { type: "퀴즈", q: "문제가 없습니다.", options: [], answer: "" };
+
+      const answers = qState.answers || {};
+      const answeredCount = Object.keys(answers).length;
+
+      // 정답자 순위 계산
+      const correctList = Object.entries(answers)
+        .filter(([_, a]) => a.choice === item.answer)
+        .sort((a, b) => a[1].time - b[1].time);
+
+      container.innerHTML = `
+        <div class="card p-8 flex-1 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <span class="px-3 py-1 bg-amber-500/20 text-amber-300 rounded-lg font-bold">문제 ${idx + 1} / ${list.length}</span>
+              <span class="px-3 py-1 bg-slate-800 text-slate-300 rounded-lg text-sm font-semibold">${item.type}</span>
+            </div>
+            <div class="text-emerald-400 font-bold text-lg">
+              제출 완료: ${answeredCount} / ${playerList.length}명
+            </div>
+          </div>
+
+          <div class="my-6 text-center">
+            <h2 class="text-3xl md:text-4xl font-extrabold text-white leading-snug mb-8">${item.q}</h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-4xl mx-auto">
+              ${(item.options || []).map((opt, i) => {
+                const isCorrect = qState.revealed && opt === item.answer;
+                return `
+                  <div class="p-5 rounded-2xl border-2 text-left flex items-center gap-4 ${isCorrect ? 'border-emerald-400 bg-emerald-500/20' : 'border-slate-700 bg-slate-800/80'}">
+                    <span class="w-9 h-9 rounded-full flex items-center justify-center font-black ${isCorrect ? 'bg-emerald-500 text-slate-900' : 'bg-slate-700 text-white'}">
+                      ${i + 1}
+                    </span>
+                    <span class="text-xl font-bold text-white">${opt}</span>
+                    ${isCorrect ? '<span class="ml-auto text-emerald-300 font-extrabold">⭕ 정답</span>' : ''}
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+
+          ${qState.revealed ? `
+            <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-4 max-w-3xl mx-auto w-full text-center mb-4">
+              <p class="text-sm text-amber-400 font-bold mb-2">⚡ 스피드 정답자 순위 (1등 +30점, 2등 +20점, 그 외 +10점)</p>
+              <div class="flex flex-wrap justify-center gap-3">
+                ${correctList.length === 0 ? '<span class="text-slate-400">정답자가 없습니다!</span>' :
+                  correctList.map(([name], rank) => `
+                    <span class="px-3 py-1 rounded-full text-sm font-bold ${rank === 0 ? 'bg-amber-400 text-slate-900' : 'bg-slate-800 text-white'}">
+                      ${rank + 1}등: ${name}
+                    </span>
+                  `).join("")}
+              </div>
+            </div>
+          ` : ""}
+
+          <div class="flex items-center justify-between pt-4 border-t border-slate-800">
+            <button onclick="changeQuizIndex(${idx - 1})" ${idx === 0 ? "disabled" : ""} class="btn px-5 py-3 rounded-xl bg-slate-800 text-white font-bold disabled:opacity-40">
+              ◀ 이전 문제
+            </button>
+
+            ${!qState.revealed ? `
+              <button onclick="revealQuiz()" class="btn px-8 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-lg shadow-lg">
+                ✅ 정답 및 점수 공개
+              </button>
+            ` : `
+              <button onclick="changeQuizIndex(${idx + 1})" ${idx >= list.length - 1 ? "disabled" : ""} class="btn px-8 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-lg shadow-lg disabled:opacity-40">
+                다음 문제 ▶
+              </button>
+            `}
+
+            <button onclick="changeQuizIndex(${idx + 1})" ${idx >= list.length - 1 ? "disabled" : ""} class="btn px-5 py-3 rounded-xl bg-slate-800 text-white font-bold disabled:opacity-40">
+              건너뛰기 ▶
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    // ==================== 참여자(모바일) 렌더링 ====================
+    function renderPlayer() {
+      const me = state.players[myName] || { name: myName, score: 0 };
+      document.getElementById("player-display-name").textContent = me.name;
+      document.getElementById("player-display-score").textContent = me.score || 0;
+
+      const container = document.getElementById("player-content");
+      const g = state.gameState.currentGame;
+
+      if (g === "lobby") {
+        container.innerHTML = `
+          <div class="card p-8 text-center">
+            <div class="text-5xl mb-4">🙌</div>
+            <h2 class="text-2xl font-extrabold text-white mb-2">입장 완료!</h2>
+            <p class="text-slate-400 text-sm leading-relaxed">
+              앞에 있는 42인치 큰 화면(삼텐바이미)을 봐주세요.<br/>
+              호스트가 게임을 시작하면 화면이 자동으로 바뀝니다.
+            </p>
+          </div>
+        `;
+      } else if (g === "balance") {
+        const list = state.gameData.balance || [];
+        const bState = state.gameState.balance;
+        const idx = Math.min(bState.index, Math.max(0, list.length - 1));
+        const item = list[idx] || { q: "", a: "A", b: "B" };
+        const myVote = (bState.votes || {})[myName];
+
+        container.innerHTML = `
+          <div class="card p-6">
+            <span class="inline-block px-2.5 py-1 bg-indigo-500/20 text-indigo-300 rounded text-xs font-bold mb-3">
+              ⚖️ 밸런스 투표 Q${idx + 1}
+            </span>
+            <h2 class="text-xl font-extrabold text-white mb-6">${item.q}</h2>
+
+            <div class="space-y-4">
+              <button onclick="submitBalanceVote('A')" ${bState.revealed ? "disabled" : ""}
+                class="btn w-full p-5 rounded-2xl border-2 text-left font-bold text-lg ${myVote === 'A' ? 'border-blue-400 bg-blue-600/30 text-white' : 'border-slate-700 bg-slate-800 text-slate-200'}">
+                <span class="inline-block px-2 py-0.5 bg-blue-600 text-white rounded text-sm mr-2">A</span>
+                ${item.a}
+              </button>
+
+              <button onclick="submitBalanceVote('B')" ${bState.revealed ? "disabled" : ""}
+                class="btn w-full p-5 rounded-2xl border-2 text-left font-bold text-lg ${myVote === 'B' ? 'border-rose-400 bg-rose-600/30 text-white' : 'border-slate-700 bg-slate-800 text-slate-200'}">
+                <span class="inline-block px-2 py-0.5 bg-rose-600 text-white rounded text-sm mr-2">B</span>
+                ${item.b}
+              </button>
+            </div>
+
+            <p class="text-center text-sm text-slate-400 mt-6">
+              ${myVote ? `✅ '${myVote}' 선택 완료! 결과를 기다려주세요.` : "둘 중 하나를 터치해 선택해 주세요."}
+            </p>
+          </div>
+        `;
+      } else if (g === "tmi") {
+        const tState = state.gameState.tmi;
+        if (tState.phase === "collect") {
+          const mySub = (tState.submissions || {})[myName] || "";
+          container.innerHTML = `
+            <div class="card p-6">
+              <span class="inline-block px-2.5 py-1 bg-purple-500/20 text-purple-300 rounded text-xs font-bold mb-3">
+                🕵️ 내 TMI 제출하기
+              </span>
+              <h2 class="text-xl font-extrabold text-white mb-2">나에 대한 비밀 TMI 1줄</h2>
+              <p class="text-slate-400 text-xs mb-4">다른 사람들이 맞힐 수 있도록 재미있는 사실을 적어주세요!</p>
+
+              <textarea id="input-tmi-text" rows="3" maxlength="80" placeholder="예: 사실 저는 쌍둥이입니다 / 초등학교 때 전교 회장이었습니다"
+                class="w-full p-3.5 bg-slate-900 border border-slate-700 rounded-xl text-white text-base focus:outline-none focus:border-purple-500 mb-4">${mySub}</textarea>
+
+              <button onclick="submitTmiText()" class="btn w-full py-3.5 bg-purple-600 hover:bg-purple-500 text-white font-bold rounded-xl">
+                ${mySub ? "수정해서 다시 제출하기" : "제출하기"}
+              </button>
+              ${mySub ? '<p class="text-center text-emerald-400 text-xs mt-3">✅ 제출되었습니다! 모두 제출할 때까지 대기해 주세요.</p>' : ""}
+            </div>
+          `;
+        } else {
+          const playerNames = Object.keys(state.players);
+          const myVote = (tState.votes || {})[myName];
+          container.innerHTML = `
+            <div class="card p-6">
+              <span class="inline-block px-2.5 py-1 bg-purple-500/20 text-purple-300 rounded text-xs font-bold mb-3">
+                🕵️ 주인공 투표
+              </span>
+              <h2 class="text-lg font-extrabold text-white mb-4">큰 화면에 뜬 TMI의 주인공은 누구일까요?</h2>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                ${playerNames.map(name => `
+                  <button onclick="submitTmiVote('${name}')" ${tState.revealed ? "disabled" : ""}
+                    class="btn p-3.5 rounded-xl border font-bold text-base ${myVote === name ? 'border-purple-400 bg-purple-600/30 text-white' : 'border-slate-700 bg-slate-800 text-slate-200'}">
+                    ${name}
+                  </button>
+                `).join("")}
+              </div>
+              <p class="text-center text-sm text-slate-400 mt-5">
+                ${myVote ? `✅ '${myVote}'님에게 투표 완료!` : "주인공이라고 생각되는 사람을 선택하세요."}
+              </p>
+            </div>
+          `;
+        }
+      } else if (g === "liar") {
+        const lState = state.gameState.liar;
+        if (!lState.started) {
+          container.innerHTML = `
+            <div class="card p-8 text-center">
+              <div class="text-5xl mb-4">🎭</div>
+              <h2 class="text-xl font-extrabold text-white mb-2">라이어 게임 준비 중</h2>
+              <p class="text-slate-400 text-sm">호스트가 주제를 고르고 제시어를 배부할 때까지 잠시 기다려 주세요.</p>
+            </div>
+          `;
+        } else {
+          const amILiar = lState.liarName === myName;
+          container.innerHTML = `
+            <div class="card p-8 text-center border-2 ${amILiar ? 'border-rose-500/60' : 'border-emerald-500/60'}">
+              <span class="inline-block px-3 py-1 bg-slate-800 text-slate-300 rounded-full text-xs font-bold mb-4">
+                주제: ${lState.category}
+              </span>
+              <p class="text-slate-400 text-sm mb-2">당신의 역할 및 제시어는</p>
+
+              <div class="my-6 p-6 rounded-2xl ${amILiar ? 'bg-rose-950/50 border border-rose-500' : 'bg-emerald-950/50 border border-emerald-500'}">
+                ${amILiar ? `
+                  <p class="text-3xl font-black text-rose-400 mb-2">😈 당신은 라이어!</p>
+                  <p class="text-xs text-slate-300">제시어를 모르는 상태입니다. 다른 사람들의 설명을 듣고 정체를 숨기세요!</p>
+                ` : `
+                  <p class="text-xs text-emerald-300 font-bold mb-1">시민 제시어</p>
+                  <p class="text-4xl font-black text-white">${lState.word}</p>
+                `}
+              </div>
+
+              <p class="text-xs text-slate-500">주변 사람에게 화면이 보이지 않게 주의하세요!</p>
+            </div>
+          `;
+        }
+      } else if (g === "quiz") {
+        const list = state.gameData.quiz || [];
+        const qState = state.gameState.quiz;
+        const idx = Math.min(qState.index, Math.max(0, list.length - 1));
+        const item = list[idx] || { q: "", options: [] };
+        const myAns = (qState.answers || {})[myName];
+
+        container.innerHTML = `
+          <div class="card p-6">
+            <span class="inline-block px-2.5 py-1 bg-amber-500/20 text-amber-300 rounded text-xs font-bold mb-3">
+              ⚡ 스피드 퀴즈 Q${idx + 1}
+            </span>
+            <h2 class="text-lg font-extrabold text-white mb-5">${item.q}</h2>
+
+            <div class="space-y-3">
+              ${(item.options || []).map((opt, i) => {
+                const selected = myAns && myAns.choice === opt;
+                return `
+                  <button onclick="submitQuizAnswer('${opt.replace(/'/g, "\\'")}')" ${myAns || qState.revealed ? "disabled" : ""}
+                    class="btn w-full p-4 rounded-xl border-2 text-left font-bold flex items-center gap-3 ${selected ? 'border-amber-400 bg-amber-500/20 text-white' : 'border-slate-700 bg-slate-800 text-slate-200'}">
+                    <span class="w-7 h-7 rounded-full bg-slate-700 flex items-center justify-center text-sm">${i + 1}</span>
+                    <span>${opt}</span>
+                  </button>
+                `;
+              }).join("")}
+            </div>
+
+            <p class="text-center text-sm text-slate-400 mt-5">
+              ${myAns ? `✅ '${myAns.choice}' 제출 완료! (변경 불가)` : "정답을 빠르게 터치하세요!"}
+            </p>
+          </div>
+        `;
+      }
+    }
+
+    // ==================== 호스트 액션 함수 (전역 바인딩) ====================
+    window.switchGame = async (gameName) => {
+      await update(ref(db, "party_game/gameState"), { currentGame: gameName });
+    };
+
+    window.kickPlayer = async (name) => {
+      if (confirm(`'${name}'님을 대기실에서 내보낼까요?`)) {
+        await remove(ref(db, `party_game/players/${name}`));
+      }
+    };
+
+    window.resetAllSession = async () => {
+      if (!confirm("모든 참여자 명단, 점수, 게임 진행 상태를 초기화할까요? (수정해 둔 문제 데이터는 유지됩니다)")) return;
+      await remove(ref(db, "party_game/players"));
+      await set(ref(db, "party_game/gameState"), {
+        currentGame: "lobby",
+        balance: { index: 0, revealed: false, minorityMode: true, showNames: false, votes: {} },
+        tmi: { phase: "collect", currentIndex: 0, revealed: false, submissions: {}, votes: {} },
+        liar: { category: "성경 인물", word: "", liarName: "", started: false, revealed: false, timerEnd: 0 },
+        quiz: { index: 0, revealed: false, startTime: 0, answers: {} }
+      });
+    };
+
+    // 밸런스 투표 액션
+    window.toggleBalanceOption = async (key, val) => {
+      await update(ref(db, "party_game/gameState/balance"), { [key]: val });
+    };
+
+    window.changeBalanceIndex = async (newIdx) => {
+      await update(ref(db, "party_game/gameState/balance"), {
+        index: newIdx,
+        revealed: false,
+        votes: {}
+      });
+    };
+
+    window.revealBalance = async () => {
+      const bState = state.gameState.balance;
+      const votes = bState.votes || {};
+      const entries = Object.entries(votes);
+      const aVoters = entries.filter(([_, v]) => v === "A").map(([k]) => k);
+      const bVoters = entries.filter(([_, v]) => v === "B").map(([k]) => k);
+
+      // 소수파 점수 지급
+      if (bState.minorityMode && aVoters.length > 0 && bVoters.length > 0 && aVoters.length !== bVoters.length) {
+        const winners = aVoters.length < bVoters.length ? aVoters : bVoters;
+        for (const w of winners) {
+          if (state.players[w]) {
+            await update(ref(db, `party_game/players/${w}`), {
+              score: (state.players[w].score || 0) + 10
+            });
+          }
+        }
+      }
+      await update(ref(db, "party_game/gameState/balance"), { revealed: true });
+    };
+
+    // TMI 액션
+    window.startTmiQuiz = async () => {
+      await update(ref(db, "party_game/gameState/tmi"), {
+        phase: "quiz",
+        currentIndex: 0,
+        revealed: false,
+        votes: {}
+      });
+    };
+
+    window.revealTmi = async () => {
+      const tState = state.gameState.tmi;
+      const submissions = Object.entries(tState.submissions || {});
+      const [author] = submissions[tState.currentIndex] || [];
+      const votes = tState.votes || {};
+
+      // 맞힌 사람 +10점
+      for (const [voter, target] of Object.entries(votes)) {
+        if (target === author && voter !== author && state.players[voter]) {
+          await update(ref(db, `party_game/players/${voter}`), {
+            score: (state.players[voter].score || 0) + 10
+          });
+        }
+      }
+      await update(ref(db, "party_game/gameState/tmi"), { revealed: true });
+    };
+
+    window.nextTmi = async (nextIdx) => {
+      await update(ref(db, "party_game/gameState/tmi"), {
+        currentIndex: nextIdx,
+        revealed: false,
+        votes: {}
+      });
+    };
+
+    window.resetTmiToCollect = async () => {
+      await update(ref(db, "party_game/gameState/tmi"), {
+        phase: "collect",
+        currentIndex: 0,
+        revealed: false,
+        votes: {}
+      });
+    };
+
+    // 라이어 액션
+    window.selectLiarCategory = async (cat) => {
+      await update(ref(db, "party_game/gameState/liar"), { category: cat });
+    };
+
+    window.startLiarRound = async () => {
+      const playerNames = Object.keys(state.players);
+      if (playerNames.length < 3) {
+        alert("라이어 게임은 최소 3명 이상 참여해야 시작할 수 있습니다!");
+        return;
+      }
+      const cat = state.gameState.liar.category || Object.keys(state.gameData.liar)[0];
+      const words = state.gameData.liar[cat] || ["사과"];
+      const randomWord = words[Math.floor(Math.random() * words.length)];
+      const randomLiar = playerNames[Math.floor(Math.random() * playerNames.length)];
+
+      await update(ref(db, "party_game/gameState/liar"), {
+        category: cat,
+        word: randomWord,
+        liarName: randomLiar,
+        started: true,
+        revealed: false,
+        timerEnd: Date.now() + 180 * 1000
+      });
+    };
+
+    window.revealLiar = async () => {
+      await update(ref(db, "party_game/gameState/liar"), { revealed: true });
+    };
+
+    // 스피드 퀴즈 액션
+    window.changeQuizIndex = async (newIdx) => {
+      await update(ref(db, "party_game/gameState/quiz"), {
+        index: newIdx,
+        revealed: false,
+        startTime: Date.now(),
+        answers: {}
+      });
+    };
+
+    window.revealQuiz = async () => {
+      const list = state.gameData.quiz || [];
+      const qState = state.gameState.quiz;
+      const item = list[qState.index];
+      const answers = qState.answers || {};
+
+      if (item) {
+        const correctList = Object.entries(answers)
+          .filter(([_, a]) => a.choice === item.answer)
+          .sort((a, b) => a[1].time - b[1].time);
+
+        for (let i = 0; i < correctList.length; i++) {
+          const [name] = correctList[i];
+          const bonus = i === 0 ? 30 : i === 1 ? 20 : 10;
+          if (state.players[name]) {
+            await update(ref(db, `party_game/players/${name}`), {
+              score: (state.players[name].score || 0) + bonus
+            });
+          }
+        }
+      }
+      await update(ref(db, "party_game/gameState/quiz"), { revealed: true });
+    };
+
+    // ==================== 참여자 액션 함수 ====================
+    window.submitBalanceVote = async (choice) => {
+      await update(ref(db, "party_game/gameState/balance/votes"), { [myName]: choice });
+    };
+
+    window.submitTmiText = async () => {
+      const txt = document.getElementById("input-tmi-text").value.trim();
+      if (!txt) return alert("내용을 입력해 주세요!");
+      await update(ref(db, "party_game/gameState/tmi/submissions"), { [myName]: txt });
+    };
+
+    window.submitTmiVote = async (targetName) => {
+      await update(ref(db, "party_game/gameState/tmi/votes"), { [myName]: targetName });
+    };
+
+    window.submitQuizAnswer = async (choice) => {
+      await update(ref(db, "party_game/gameState/quiz/answers"), {
+        [myName]: { choice, time: Date.now() }
+      });
+    };
+
+    // ==================== 관리자 문제/데이터 편집 모달 ====================
+    let adminTab = "balance";
+    let tempEditData = null;
+
+    window.openAdminModal = () => {
+      tempEditData = JSON.parse(JSON.stringify(state.gameData));
+      document.getElementById("modal-admin").classList.remove("hidden");
+      switchAdminTab("balance");
+    };
+
+    window.closeAdminModal = () => {
+      document.getElementById("modal-admin").classList.add("hidden");
+    };
+
+    window.switchAdminTab = (tab) => {
+      adminTab = tab;
+      document.querySelectorAll(".admin-tab").forEach(el => {
+        el.classList.remove("bg-slate-800", "text-indigo-400");
+        el.classList.add("text-slate-400");
+      });
+      const active = document.getElementById(`admin-tab-${tab}`);
+      active.classList.add("bg-slate-800", "text-indigo-400");
+      active.classList.remove("text-slate-400");
+      renderAdminEditor();
+    };
+
+    function renderAdminEditor() {
+      const body = document.getElementById("admin-editor-body");
+
+      if (adminTab === "balance") {
+        body.innerHTML = `
+          <div class="space-y-3">
+            ${tempEditData.balance.map((item, i) => `
+              <div class="p-4 bg-slate-900 border border-slate-700 rounded-xl flex flex-col gap-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-indigo-400">문항 ${i + 1}</span>
+                  <button onclick="removeBalanceItem(${i})" class="text-xs text-rose-400 hover:underline">삭제</button>
+                </div>
+                <input type="text" value="${item.q.replace(/"/g, '&quot;')}" onchange="tempEditData.balance[${i}].q = this.value"
+                  placeholder="질문 내용" class="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-white" />
+                <div class="grid grid-cols-2 gap-2">
+                  <input type="text" value="${item.a.replace(/"/g, '&quot;')}" onchange="tempEditData.balance[${i}].a = this.value"
+                    placeholder="선택지 A" class="px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-blue-300" />
+                  <input type="text" value="${item.b.replace(/"/g, '&quot;')}" onchange="tempEditData.balance[${i}].b = this.value"
+                    placeholder="선택지 B" class="px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-rose-300" />
+                </div>
+              </div>
+            `).join("")}
+            <button onclick="addBalanceItem()" class="btn w-full py-3 border border-dashed border-slate-600 rounded-xl text-slate-300 hover:bg-slate-800 text-sm font-bold">
+              + 밸런스 투표 문항 추가
+            </button>
+          </div>
+        `;
+      } else if (adminTab === "liar") {
+        const cats = Object.keys(tempEditData.liar);
+        body.innerHTML = `
+          <div class="space-y-4">
+            ${cats.map(cat => `
+              <div class="p-4 bg-slate-900 border border-slate-700 rounded-xl">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="font-bold text-amber-300">${cat}</span>
+                  <button onclick="removeLiarCat('${cat}')" class="text-xs text-rose-400 hover:underline">카테고리 삭제</button>
+                </div>
+                <input type="text" value="${tempEditData.liar[cat].join(', ')}"
+                  onchange="tempEditData.liar['${cat}'] = this.value.split(',').map(s => s.trim()).filter(Boolean)"
+                  placeholder="단어를 쉼표(,)로 구분해 입력"
+                  class="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-white" />
+              </div>
+            `).join("")}
+            <div class="flex gap-2">
+              <input type="text" id="new-liar-cat" placeholder="새 카테고리 이름 (예: 스포츠)" class="flex-1 px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-white" />
+              <button onclick="addLiarCat()" class="btn px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-bold">+ 카테고리 추가</button>
+            </div>
+          </div>
+        `;
+      } else if (adminTab === "quiz") {
+        body.innerHTML = `
+          <div class="space-y-3">
+            ${tempEditData.quiz.map((item, i) => `
+              <div class="p-4 bg-slate-900 border border-slate-700 rounded-xl space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-amber-400">퀴즈 ${i + 1}</span>
+                  <button onclick="removeQuizItem(${i})" class="text-xs text-rose-400 hover:underline">삭제</button>
+                </div>
+                <div class="grid grid-cols-4 gap-2">
+                  <input type="text" value="${item.type}" onchange="tempEditData.quiz[${i}].type = this.value"
+                    placeholder="유형 (초성/성경)" class="px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-slate-300" />
+                  <input type="text" value="${item.q.replace(/"/g, '&quot;')}" onchange="tempEditData.quiz[${i}].q = this.value"
+                    placeholder="문제 질문" class="col-span-3 px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-white" />
+                </div>
+                <input type="text" value="${item.options.join(', ')}"
+                  onchange="tempEditData.quiz[${i}].options = this.value.split(',').map(s => s.trim()).filter(Boolean)"
+                  placeholder="보기 4개를 쉼표(,)로 구분해 입력" class="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-slate-300" />
+                <input type="text" value="${item.answer.replace(/"/g, '&quot;')}" onchange="tempEditData.quiz[${i}].answer = this.value.trim()"
+                  placeholder="정답 (보기 중 하나와 정확히 일치해야 함)" class="w-full px-3 py-2 bg-slate-800 border border-emerald-700/60 rounded-lg text-sm text-emerald-300" />
+              </div>
+            `).join("")}
+            <button onclick="addQuizItem()" class="btn w-full py-3 border border-dashed border-slate-600 rounded-xl text-slate-300 hover:bg-slate-800 text-sm font-bold">
+              + 스피드 퀴즈 문항 추가
+            </button>
+          </div>
+        `;
+      }
+    }
+
+    window.addBalanceItem = () => {
+      tempEditData.balance.push({ q: "새 밸런스 질문", a: "선택지 A", b: "선택지 B" });
+      renderAdminEditor();
+    };
+    window.removeBalanceItem = (i) => {
+      tempEditData.balance.splice(i, 1);
+      renderAdminEditor();
+    };
+    window.addLiarCat = () => {
+      const name = document.getElementById("new-liar-cat").value.trim();
+      if (!name) return;
+      tempEditData.liar[name] = ["예시단어1", "예시단어2", "예시단어3"];
+      renderAdminEditor();
+    };
+    window.removeLiarCat = (cat) => {
+      delete tempEditData.liar[cat];
+      renderAdminEditor();
+    };
+    window.addQuizItem = () => {
+      tempEditData.quiz.push({ type: "상식", q: "새 퀴즈 질문", options: ["보기1", "보기2", "보기3", "보기4"], answer: "보기1" });
+      renderAdminEditor();
+    };
+    window.removeQuizItem = (i) => {
+      tempEditData.quiz.splice(i, 1);
+      renderAdminEditor();
+    };
+
+    window.saveAdminData = async () => {
+      await set(ref(db, "party_game/gameData"), tempEditData);
+      closeAdminModal();
+      alert("저장되었으며 실시간 전광판에 즉시 반영되었습니다!");
+    };
+
+    window.restoreDefaultGameData = async () => {
+      if (!confirm("모든 문제와 제시어를 초기 기본값으로 되돌릴까요?")) return;
+      tempEditData = JSON.parse(JSON.stringify(DEFAULT_GAME_DATA));
+      renderAdminEditor();
+    };
+
+    // 실행
+    init();
+  </script>
+</body>
+</html>
