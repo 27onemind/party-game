@@ -53,7 +53,7 @@
     <div class="card p-8 w-full shadow-2xl text-center">
       <div class="text-4xl mb-3">🔐</div>
       <h2 class="text-2xl font-extrabold text-white mb-2">호스트 전광판 잠금</h2>
-      <p class="text-slate-400 text-sm mb-6">호스트 비밀번호를 입력해 주세요. (초기값: 1234)</p>
+      <p class="text-slate-400 text-sm mb-6">호스트 비밀번호를 입력해 주세요.</p>
       <input type="password" id="input-host-pw" placeholder="비밀번호 입력"
         class="w-full px-4 py-3 bg-slate-900 border border-slate-700 rounded-xl text-white text-center text-xl tracking-widest focus:outline-none focus:border-indigo-500 mb-4" />
       <p id="host-auth-error" class="text-rose-400 text-sm mb-3 hidden">비밀번호가 일치하지 않습니다.</p>
@@ -90,7 +90,7 @@
     <header class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-6 border-b border-slate-800">
       <div class="flex items-center gap-3">
         <span class="text-2xl">📺</span>
-        <h1 class="text-xl font-extrabold text-white"> 파티 게임 전광판</h1>
+        <h1 class="text-xl font-extrabold text-white">파티 게임 전광판</h1>
         <span class="px-2.5 py-0.5 bg-slate-800 text-slate-300 rounded-full text-xs">
           접속자 <strong id="host-player-count" class="text-indigo-400">0</strong>명
         </span>
@@ -206,7 +206,6 @@
         { q: "지금 이 방에서 한 명과 무인도에 가야 한다면?", a: "나와 성향이 정반대인 사람", b: "나와 성향이 똑같은 사람" },
         { q: "우리 다음 2부교제 메뉴로 더 끌리는 것은?", a: "매콤달콤 떡볶이·치킨 파티", b: "든든한 고기·보쌈 파티" }
       ],
-      // 바보 라이어 모드용 짝(Pair) 구조: [제시어1, 제시어2]
       liar: {
         "성경 인물": [
           ["다윗", "솔로몬"],
@@ -241,7 +240,6 @@
           ["놀이공원", "워터파크"]
         ]
       },
-      // 초성을 뺀 연상 / 성경 / 넌센스 15문항
       quiz: [
         { type: "연상", q: "다음 세 단어가 공통으로 가리키는 성경 인물은? (나무, 세리, 예수님의 식사)", options: ["삭개오", "마태", "나다나엘", "바디매오"], answer: "삭개오" },
         { type: "연상", q: "다음 단어가 공통으로 가리키는 구약 성경은? (150편, 다윗, 찬양과 기도)", options: ["시편", "잠언", "전도서", "아가"], answer: "시편" },
@@ -283,14 +281,14 @@
         tmi: { phase: "collect", currentIndex: 0, revealed: false, submissions: {}, votes: {} },
         liar: {
           category: "성경 인물",
-          modeSetting: "auto", // auto | classic1 | mixed7 | mixed12
+          modeSetting: "auto",
           word: "",
           foolWord: "",
-          roles: {}, // { playerName: 'citizen' | 'liar' | 'fool' }
-          phase: "idle", // idle | discuss | vote | revealed
+          roles: {},
+          phase: "idle",
           timerEnd: 0,
           votes: {},
-          liarGuesses: {} // { liarName: guess }
+          liarGuesses: {}
         },
         quiz: { index: 0, revealed: false, startTime: 0, answers: {} }
       },
@@ -304,7 +302,6 @@
       if (modeSetting === "mixed7") return { liarCount: 1, foolCount: 1, label: "라이어 1명 + 바보 1명 (수동)" };
       if (modeSetting === "mixed12") return { liarCount: 2, foolCount: 1, label: "라이어 2명 + 바보 1명 (수동)" };
 
-      // 자동 (접속자 수 기준)
       if (playerCount <= 6) return { liarCount: 1, foolCount: 0, label: `자동 (${playerCount}명 → 라이어 1명)` };
       if (playerCount <= 11) return { liarCount: 1, foolCount: 1, label: `자동 (${playerCount}명 → 라이어 1명 + 바보 1명)` };
       return { liarCount: 2, foolCount: 1, label: `자동 (${playerCount}명 → 라이어 2명 + 바보 1명)` };
@@ -349,7 +346,7 @@
           state.gameData = {
             hostPassword: String(val.gameData.hostPassword || "1234"),
             balance: Array.isArray(val.gameData.balance) ? val.gameData.balance : DEFAULT_GAME_DATA.balance,
-            liar: val.gameData.liar && typeof val.gameData.liar === "object" ? val.gameData.liar : DEFAULT_GAME_DATA.liar,
+            liar: val.gameData.liar && typeof val.gameData.liar === "object" && Object.keys(val.gameData.liar).length > 0 ? val.gameData.liar : DEFAULT_GAME_DATA.liar,
             quiz: Array.isArray(val.gameData.quiz) ? val.gameData.quiz : DEFAULT_GAME_DATA.quiz
           };
         }
@@ -760,16 +757,17 @@
     function renderHostLiar(container, playerList) {
       const lState = state.gameState.liar;
       const categories = Object.keys(state.gameData.liar || {});
+      const selectedCat = categories.includes(lState.category) ? lState.category : (categories[0] || "");
       const phase = lState.phase || "idle";
       const roleCfg = getAutoRoleConfig(playerList.length, lState.modeSetting || "auto");
 
       const roles = lState.roles || {};
       const liarNames = Object.keys(roles).filter(n => roles[n] === "liar");
       const foolNames = Object.keys(roles).filter(n => roles[n] === "fool");
-      const targetNames = [...liarNames, ...foolNames]; // 검거 대상 (일반 라이어 + 바보)
+      const targetNames = [...liarNames, ...foolNames];
 
       const votes = lState.votes || {};
-      const voterCount = Math.max(0, playerList.length - liarNames.length); // 바보도 시민처럼 투표 참여
+      const voterCount = Math.max(0, playerList.length - liarNames.length);
       const voteCount = Object.keys(votes).length;
 
       const guesses = lState.liarGuesses || {};
@@ -782,7 +780,6 @@
       Object.values(tally).forEach(c => { if (c > maxVotes) maxVotes = c; });
       const topVoted = Object.keys(tally).filter(k => tally[k] === maxVotes && maxVotes > 0);
       const isVoteTie = topVoted.length > 1;
-      const caughtTargets = topVoted.filter(k => targetNames.includes(k));
 
       container.innerHTML = `
         <div class="card p-8 flex-1 flex flex-col justify-between">
@@ -790,7 +787,7 @@
             <div class="flex flex-wrap items-center gap-3">
               <span class="text-sm font-bold text-slate-300">주제:</span>
               <select onchange="selectLiarCategory(this.value)" class="bg-slate-800 border border-slate-600 text-white rounded-xl px-3.5 py-2 font-bold text-sm">
-                ${categories.map(c => `<option value="${c}" ${lState.category === c ? "selected" : ""}>${c}</option>`).join("")}
+                ${categories.map(c => `<option value="${c}" ${selectedCat === c ? "selected" : ""}>${c}</option>`).join("")}
               </select>
 
               <span class="text-sm font-bold text-slate-300 ml-2">인원 구성:</span>
@@ -813,7 +810,7 @@
               <p class="text-slate-400">주제를 고르고 [새 제시어 배부하기]를 누르면 각자 스마트폰에 비밀 역할/제시어가 전송됩니다.</p>
             ` : phase === "discuss" ? `
               <span class="px-4 py-1.5 bg-amber-500/20 text-amber-300 rounded-full font-bold text-lg mb-4">
-                주제: ${lState.category} | 라이어 ${liarNames.length}명 ${foolNames.length > 0 ? `+ 바보 ${foolNames.length}명` : ""}
+                주제: ${selectedCat} | 라이어 ${liarNames.length}명 ${foolNames.length > 0 ? `+ 바보 ${foolNames.length}명` : ""}
               </span>
               <h2 class="text-3xl md:text-4xl font-extrabold text-white mb-6">
                 각자 스마트폰을 확인하고 돌아가며 설명해 주세요!
@@ -897,14 +894,14 @@
                 </div>
 
                 <p class="text-xs text-slate-400">
-                  * 개별 정산 적용됨: 라이어/바보를 찍은 시민 +20점 | 지목 회피 또는 제시어 적중 라이어 +30점 | 지목 회피 바보 +30점
+                  개별 정산 적용됨: 라이어/바보를 찍은 시민 +20점 | 지목 회피 또는 제시어 적중 라이어 +30점 | 지목 회피 바보 +30점
                 </p>
               </div>
             `}
           </div>
 
           <div class="text-center text-sm text-slate-500">
-            * 최소 3명 이상 접속해 있어야 라이어 게임이 정상 진행됩니다.
+            최소 3명 이상 접속해 있어야 라이어 게임이 정상 진행됩니다.
           </div>
         </div>
       `;
@@ -1013,6 +1010,7 @@
       const g = state.gameState.currentGame;
 
       if (g === "lobby") {
+        container.removeAttribute("data-active-form");
         container.innerHTML = `
           <div class="card p-8 text-center">
             <div class="text-5xl mb-4">🙌</div>
@@ -1024,6 +1022,7 @@
           </div>
         `;
       } else if (g === "balance") {
+        container.removeAttribute("data-active-form");
         const list = state.gameData.balance || [];
         const bState = state.gameState.balance;
         const idx = Math.min(bState.index, Math.max(0, list.length - 1));
@@ -1062,6 +1061,18 @@
         const tState = state.gameState.tmi;
         if (tState.phase === "collect") {
           const mySub = (tState.submissions || {})[myName] || "";
+          // 이미 TMI 입력 화면이 열려 있다면 입력 중인 텍스트와 포커스를 유지하기 위해 전체 재렌더링 방지
+          if (container.getAttribute("data-active-form") === "tmi-collect") {
+            const statusEl = document.getElementById("tmi-submit-status");
+            const btnEl = document.getElementById("btn-tmi-submit");
+            if (btnEl) btnEl.textContent = mySub ? "수정해서 다시 제출하기" : "제출하기";
+            if (statusEl) {
+              statusEl.textContent = mySub ? "✅ 제출되었습니다! 대기해 주세요." : "";
+              statusEl.classList.toggle("hidden", !mySub);
+            }
+            return;
+          }
+          container.setAttribute("data-active-form", "tmi-collect");
           container.innerHTML = `
             <div class="card p-6">
               <span class="inline-block px-2.5 py-1 bg-purple-500/20 text-purple-300 rounded text-xs font-bold mb-3">🕵️ 내 TMI 제출하기</span>
@@ -1071,13 +1082,14 @@
               <textarea id="input-tmi-text" rows="3" maxlength="80" placeholder="예: 사실 저는 쌍둥이입니다"
                 class="w-full p-3.5 bg-slate-900 border border-slate-700 rounded-xl text-white text-base focus:outline-none focus:border-purple-500 mb-4">${mySub}</textarea>
 
-              <button onclick="submitTmiText()" class="btn w-full py-3.5 bg-purple-600 hover:bg-purple-500 text-white font-bold rounded-xl">
+              <button id="btn-tmi-submit" onclick="submitTmiText()" class="btn w-full py-3.5 bg-purple-600 hover:bg-purple-500 text-white font-bold rounded-xl">
                 ${mySub ? "수정해서 다시 제출하기" : "제출하기"}
               </button>
-              ${mySub ? '<p class="text-center text-emerald-400 text-xs mt-3">✅ 제출되었습니다! 대기해 주세요.</p>' : ""}
+              <p id="tmi-submit-status" class="text-center text-emerald-400 text-xs mt-3 ${mySub ? '' : 'hidden'}">✅ 제출되었습니다! 대기해 주세요.</p>
             </div>
           `;
         } else {
+          container.removeAttribute("data-active-form");
           const playerNames = Object.keys(state.players);
           const myVote = (tState.votes || {})[myName];
           container.innerHTML = `
@@ -1107,6 +1119,7 @@
         const amIFool = myRole === "fool";
 
         if (phase === "idle") {
+          container.removeAttribute("data-active-form");
           container.innerHTML = `
             <div class="card p-8 text-center">
               <div class="text-5xl mb-4">🎭</div>
@@ -1115,6 +1128,7 @@
             </div>
           `;
         } else if (phase === "discuss") {
+          container.removeAttribute("data-active-form");
           const shownWord = amIFool ? lState.foolWord : lState.word;
           container.innerHTML = `
             <div class="card p-8 text-center border-2 ${amILiar ? 'border-rose-500/60' : 'border-emerald-500/60'}">
@@ -1139,6 +1153,18 @@
         } else if (phase === "vote") {
           if (amILiar) {
             const myGuess = (lState.liarGuesses || {})[myName] || "";
+            // 이미 라이어 입력 화면이 열려 있다면 입력 중인 제시어와 포커스를 유지하기 위해 전체 재렌더링 방지
+            if (container.getAttribute("data-active-form") === "liar-guess") {
+              const statusEl = document.getElementById("liar-guess-status");
+              const btnEl = document.getElementById("btn-liar-guess");
+              if (btnEl) btnEl.textContent = myGuess ? "제시어 수정 제출" : "제시어 제출하기";
+              if (statusEl) {
+                statusEl.textContent = myGuess ? `✅ '${myGuess}' 제출 완료!` : "";
+                statusEl.classList.toggle("hidden", !myGuess);
+              }
+              return;
+            }
+            container.setAttribute("data-active-form", "liar-guess");
             container.innerHTML = `
               <div class="card p-6 border-2 border-rose-500/60">
                 <span class="inline-block px-2.5 py-1 bg-rose-500/20 text-rose-300 rounded text-xs font-bold mb-3">😈 라이어 역전 찬스!</span>
@@ -1148,14 +1174,14 @@
                 <input type="text" id="input-liar-guess" value="${myGuess.replace(/"/g, '&quot;')}" placeholder="예상되는 제시어 입력"
                   class="w-full px-4 py-3 bg-slate-900 border border-slate-700 rounded-xl text-white text-lg focus:outline-none focus:border-rose-500 mb-4" />
 
-                <button onclick="submitLiarGuess()" class="btn w-full py-3.5 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-xl">
+                <button id="btn-liar-guess" onclick="submitLiarGuess()" class="btn w-full py-3.5 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-xl">
                   ${myGuess ? "제시어 수정 제출" : "제시어 제출하기"}
                 </button>
-                ${myGuess ? `<p class="text-center text-emerald-400 text-xs mt-3">✅ '${myGuess}' 제출 완료!</p>` : ""}
+                <p id="liar-guess-status" class="text-center text-emerald-400 text-xs mt-3 ${myGuess ? '' : 'hidden'}">${myGuess ? `✅ '${myGuess}' 제출 완료!` : ""}</p>
               </div>
             `;
           } else {
-            // 바보도 자신이 바보인 줄 모르므로 시민과 동일하게 투표 화면 표시
+            container.removeAttribute("data-active-form");
             const playerNames = Object.keys(state.players).filter(n => n !== myName);
             const myVote = (lState.votes || {})[myName];
             container.innerHTML = `
@@ -1178,6 +1204,7 @@
             `;
           }
         } else {
+          container.removeAttribute("data-active-form");
           container.innerHTML = `
             <div class="card p-8 text-center">
               <div class="text-5xl mb-4">📊</div>
@@ -1187,6 +1214,7 @@
           `;
         }
       } else if (g === "quiz") {
+        container.removeAttribute("data-active-form");
         const list = state.gameData.quiz || [];
         const qState = state.gameState.quiz;
         const idx = Math.min(qState.index, Math.max(0, list.length - 1));
@@ -1234,11 +1262,12 @@
     window.resetAllSession = async () => {
       if (!confirm("모든 참여자 명단, 점수, 게임 진행 상태를 초기화할까요? (수정해 둔 문제 데이터는 유지됩니다)")) return;
       await remove(ref(db, "party_game/players"));
+      const firstCat = Object.keys(state.gameData.liar || {})[0] || "성경 인물";
       await set(ref(db, "party_game/gameState"), {
         currentGame: "lobby",
         balance: { index: 0, revealed: false, minorityMode: true, showNames: false, multiplier: 1, votes: {} },
         tmi: { phase: "collect", currentIndex: 0, revealed: false, submissions: {}, votes: {} },
-        liar: { category: "성경 인물", modeSetting: "auto", word: "", foolWord: "", roles: {}, phase: "idle", timerEnd: 0, votes: {}, liarGuesses: {} },
+        liar: { category: firstCat, modeSetting: "auto", word: "", foolWord: "", roles: {}, phase: "idle", timerEnd: 0, votes: {}, liarGuesses: {} },
         quiz: { index: 0, revealed: false, startTime: 0, answers: {} }
       });
     };
@@ -1321,7 +1350,7 @@
       await update(ref(db, "party_game/gameState/tmi"), { phase: "collect", currentIndex: 0, revealed: false });
     };
 
-    // 3. 라이어 게임 (짝 구조 + 자동 역할 배정 + 동점 재투표)
+    // 3. 라이어 게임
     window.selectLiarCategory = async (cat) => {
       await update(ref(db, "party_game/gameState/liar"), { category: cat });
     };
@@ -1337,8 +1366,9 @@
         return;
       }
 
-      const cat = state.gameState.liar.category || Object.keys(state.gameData.liar)[0];
-      const pairs = state.gameData.liar[cat] || [["사과", "배"]];
+      const categories = Object.keys(state.gameData.liar || {});
+      const cat = categories.includes(state.gameState.liar.category) ? state.gameState.liar.category : categories[0];
+      const pairs = (state.gameData.liar && state.gameData.liar[cat]) || [["사과", "배"]];
       const pair = pairs[Math.floor(Math.random() * pairs.length)];
       const flip = Math.random() < 0.5;
       const citizenWord = flip ? pair[0] : pair[1];
@@ -1408,11 +1438,9 @@
       const topVoted = Object.keys(tally).filter(k => tally[k] === maxVotes && maxVotes > 0);
       const isVoteTie = topVoted.length > 1;
 
-      // 동점일 때는 점수 정산 없이 공개 화면에서 재투표 유도
       if (!isVoteTie) {
-        const caughtList = topVoted; // 최다 득표자
+        const caughtList = topVoted;
 
-        // 1) 시민 점수: 라이어/바보 중 누구라도 정확히 찍은 시민 +20점
         for (const [voter, target] of Object.entries(votes)) {
           if (roles[voter] === "citizen" && targetNames.includes(target) && state.players[voter]) {
             await update(ref(db, `party_game/players/${voter}`), {
@@ -1421,7 +1449,6 @@
           }
         }
 
-        // 2) 일반 라이어 개별 정산: 지목 회피 OR 제시어 적중 시 +30점
         for (const ln of liarNames) {
           const escaped = !caughtList.includes(ln);
           const guessedRight = normalize(guesses[ln]) === normalize(lState.word);
@@ -1432,7 +1459,6 @@
           }
         }
 
-        // 3) 바보 개별 정산: 지목 회피 시 +30점
         for (const fn of foolNames) {
           const escaped = !caughtList.includes(fn);
           if (escaped && state.players[fn]) {
@@ -1504,7 +1530,7 @@
       });
     };
 
-    // ==================== 관리자 문제/설정 편집 모달 (window 전역 연결) ====================
+    // ==================== 관리자 문제/설정 편집 모달 ====================
     let adminTab = "balance";
     window.tempEditData = null;
 
@@ -1643,7 +1669,13 @@
       window.tempEditData.liar[name] = [["예시1", "예시2"]];
       renderAdminEditor();
     };
-    window.removeLiarCat = (cat) => { delete window.tempEditData.liar[cat]; renderAdminEditor(); };
+    window.removeLiarCat = (cat) => {
+      if (Object.keys(window.tempEditData.liar || {}).length <= 1) {
+        return alert("최소 1개 이상의 카테고리는 남겨두어야 합니다.");
+      }
+      delete window.tempEditData.liar[cat];
+      renderAdminEditor();
+    };
     window.addQuizItem = () => { window.tempEditData.quiz.push({ type: "연상", q: "새 퀴즈 질문", options: ["보기1", "보기2", "보기3", "보기4"], answer: "보기1" }); renderAdminEditor(); };
     window.removeQuizItem = (i) => { window.tempEditData.quiz.splice(i, 1); renderAdminEditor(); };
 
@@ -1653,15 +1685,24 @@
         for (const [k, pairs] of Object.entries(window.tempEditData.liar || {})) {
           const safeKey = sanitizeKey(k);
           if (safeKey && Array.isArray(pairs)) {
-            cleanLiar[safeKey] = pairs
+            const validPairs = pairs
               .filter(p => Array.isArray(p) && String(p[0] || "").trim() && String(p[1] || "").trim())
               .map(p => [String(p[0]).trim(), String(p[1]).trim()]);
+            if (validPairs.length > 0) cleanLiar[safeKey] = validPairs;
           }
         }
+        if (Object.keys(cleanLiar).length === 0) {
+          return alert("라이어 게임 카테고리에 유효한 제시어 짝이 최소 1개 이상 있어야 합니다.");
+        }
+
         window.tempEditData.liar = cleanLiar;
         window.tempEditData.hostPassword = String(window.tempEditData.hostPassword || "1234");
 
         await set(ref(db, "party_game/gameData"), window.tempEditData);
+        if (!cleanLiar[state.gameState.liar.category]) {
+          await update(ref(db, "party_game/gameState/liar"), { category: Object.keys(cleanLiar)[0] });
+        }
+
         closeAdminModal();
         alert("✅ Firebase DB에 영구 저장되었습니다! 새로고침하거나 다시 접속해도 유지됩니다.");
       } catch (err) {
