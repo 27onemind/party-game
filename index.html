@@ -1395,12 +1395,12 @@
       });
     };
 
-    // ==================== 관리자 문제/설정 편집 모달 ====================
+    // ==================== 관리자 문제/설정 편집 모달 (window 전역 연결) ====================
     let adminTab = "balance";
-    let tempEditData = null;
+    window.tempEditData = null;
 
     window.openAdminModal = () => {
-      tempEditData = JSON.parse(JSON.stringify(state.gameData));
+      window.tempEditData = JSON.parse(JSON.stringify(state.gameData));
       document.getElementById("modal-admin").classList.remove("hidden");
       switchAdminTab("balance");
     };
@@ -1427,18 +1427,18 @@
       if (adminTab === "balance") {
         body.innerHTML = `
           <div class="space-y-3">
-            ${tempEditData.balance.map((item, i) => `
+            ${window.tempEditData.balance.map((item, i) => `
               <div class="p-4 bg-slate-900 border border-slate-700 rounded-xl flex flex-col gap-2">
                 <div class="flex items-center justify-between">
                   <span class="text-xs font-bold text-indigo-400">문항 ${i + 1}</span>
                   <button onclick="removeBalanceItem(${i})" class="text-xs text-rose-400 hover:underline">삭제</button>
                 </div>
-                <input type="text" value="${item.q.replace(/"/g, '&quot;')}" oninput="tempEditData.balance[${i}].q = this.value"
+                <input type="text" value="${item.q.replace(/"/g, '&quot;')}" oninput="window.tempEditData.balance[${i}].q = this.value"
                   placeholder="질문 내용" class="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-white" />
                 <div class="grid grid-cols-2 gap-2">
-                  <input type="text" value="${item.a.replace(/"/g, '&quot;')}" oninput="tempEditData.balance[${i}].a = this.value"
+                  <input type="text" value="${item.a.replace(/"/g, '&quot;')}" oninput="window.tempEditData.balance[${i}].a = this.value"
                     placeholder="선택지 A" class="px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-blue-300" />
-                  <input type="text" value="${item.b.replace(/"/g, '&quot;')}" oninput="tempEditData.balance[${i}].b = this.value"
+                  <input type="text" value="${item.b.replace(/"/g, '&quot;')}" oninput="window.tempEditData.balance[${i}].b = this.value"
                     placeholder="선택지 B" class="px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-rose-300" />
                 </div>
               </div>
@@ -1449,7 +1449,7 @@
           </div>
         `;
       } else if (adminTab === "liar") {
-        const cats = Object.keys(tempEditData.liar);
+        const cats = Object.keys(window.tempEditData.liar);
         body.innerHTML = `
           <div class="space-y-4">
             ${cats.map(cat => `
@@ -1458,8 +1458,8 @@
                   <span class="font-bold text-amber-300">${cat}</span>
                   <button onclick="removeLiarCat('${cat}')" class="text-xs text-rose-400 hover:underline">카테고리 삭제</button>
                 </div>
-                <input type="text" value="${tempEditData.liar[cat].join(', ')}"
-                  oninput="tempEditData.liar['${cat}'] = this.value.split(',').map(s => s.trim()).filter(Boolean)"
+                <input type="text" value="${window.tempEditData.liar[cat].join(', ')}"
+                  oninput="window.tempEditData.liar['${cat}'] = this.value.split(',').map(s => s.trim()).filter(Boolean)"
                   placeholder="단어를 쉼표(,)로 구분해 입력"
                   class="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-white" />
               </div>
@@ -1473,22 +1473,22 @@
       } else if (adminTab === "quiz") {
         body.innerHTML = `
           <div class="space-y-3">
-            ${tempEditData.quiz.map((item, i) => `
+            ${window.tempEditData.quiz.map((item, i) => `
               <div class="p-4 bg-slate-900 border border-slate-700 rounded-xl space-y-2">
                 <div class="flex items-center justify-between">
                   <span class="text-xs font-bold text-amber-400">퀴즈 ${i + 1}</span>
                   <button onclick="removeQuizItem(${i})" class="text-xs text-rose-400 hover:underline">삭제</button>
                 </div>
                 <div class="grid grid-cols-4 gap-2">
-                  <input type="text" value="${item.type}" oninput="tempEditData.quiz[${i}].type = this.value"
+                  <input type="text" value="${item.type}" oninput="window.tempEditData.quiz[${i}].type = this.value"
                     placeholder="유형 (초성/성경)" class="px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-slate-300" />
-                  <input type="text" value="${item.q.replace(/"/g, '&quot;')}" oninput="tempEditData.quiz[${i}].q = this.value"
+                  <input type="text" value="${item.q.replace(/"/g, '&quot;')}" oninput="window.tempEditData.quiz[${i}].q = this.value"
                     placeholder="문제 질문" class="col-span-3 px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-white" />
                 </div>
                 <input type="text" value="${item.options.join(', ')}"
-                  oninput="tempEditData.quiz[${i}].options = this.value.split(',').map(s => s.trim()).filter(Boolean)"
+                  oninput="window.tempEditData.quiz[${i}].options = this.value.split(',').map(s => s.trim()).filter(Boolean)"
                   placeholder="보기 4개를 쉼표(,)로 구분해 입력" class="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-slate-300" />
-                <input type="text" value="${item.answer.replace(/"/g, '&quot;')}" oninput="tempEditData.quiz[${i}].answer = this.value.trim()"
+                <input type="text" value="${item.answer.replace(/"/g, '&quot;')}" oninput="window.tempEditData.quiz[${i}].answer = this.value.trim()"
                   placeholder="정답 (보기 중 하나와 정확히 일치해야 함)" class="w-full px-3 py-2 bg-slate-800 border border-emerald-700/60 rounded-lg text-sm text-emerald-300" />
               </div>
             `).join("")}
@@ -1502,8 +1502,8 @@
           <div class="p-6 bg-slate-900 border border-slate-700 rounded-xl max-w-md mx-auto space-y-4">
             <h3 class="text-lg font-bold text-white">🔐 호스트 전광판 입장 비밀번호 설정</h3>
             <p class="text-xs text-slate-400">참여자들이 호스트 화면으로 들어오는 것을 방지하기 위한 비밀번호입니다.</p>
-            <input type="text" value="${String(tempEditData.hostPassword || '1234')}"
-              oninput="tempEditData.hostPassword = this.value.trim() || '1234'"
+            <input type="text" value="${String(window.tempEditData.hostPassword || '1234')}"
+              oninput="window.tempEditData.hostPassword = this.value.trim() || '1234'"
               placeholder="새 비밀번호 입력"
               class="w-full px-4 py-3 bg-slate-800 border border-slate-600 rounded-xl text-white font-bold text-lg" />
           </div>
@@ -1512,45 +1512,45 @@
     }
 
     window.addBalanceItem = () => {
-      tempEditData.balance.push({ q: "새 밸런스 질문", a: "선택지 A", b: "선택지 B" });
+      window.tempEditData.balance.push({ q: "새 밸런스 질문", a: "선택지 A", b: "선택지 B" });
       renderAdminEditor();
     };
     window.removeBalanceItem = (i) => {
-      tempEditData.balance.splice(i, 1);
+      window.tempEditData.balance.splice(i, 1);
       renderAdminEditor();
     };
     window.addLiarCat = () => {
       const name = sanitizeKey(document.getElementById("new-liar-cat").value);
       if (!name) return alert("유효한 카테고리 이름을 입력해 주세요.");
-      tempEditData.liar[name] = ["예시단어1", "예시단어2", "예시단어3"];
+      window.tempEditData.liar[name] = ["예시단어1", "예시단어2", "예시단어3"];
       renderAdminEditor();
     };
     window.removeLiarCat = (cat) => {
-      delete tempEditData.liar[cat];
+      delete window.tempEditData.liar[cat];
       renderAdminEditor();
     };
     window.addQuizItem = () => {
-      tempEditData.quiz.push({ type: "상식", q: "새 퀴즈 질문", options: ["보기1", "보기2", "보기3", "보기4"], answer: "보기1" });
+      window.tempEditData.quiz.push({ type: "상식", q: "새 퀴즈 질문", options: ["보기1", "보기2", "보기3", "보기4"], answer: "보기1" });
       renderAdminEditor();
     };
     window.removeQuizItem = (i) => {
-      tempEditData.quiz.splice(i, 1);
+      window.tempEditData.quiz.splice(i, 1);
       renderAdminEditor();
     };
 
     window.saveAdminData = async () => {
       try {
         const cleanLiar = {};
-        for (const [k, v] of Object.entries(tempEditData.liar || {})) {
+        for (const [k, v] of Object.entries(window.tempEditData.liar || {})) {
           const safeKey = sanitizeKey(k);
           if (safeKey && Array.isArray(v)) {
             cleanLiar[safeKey] = v.filter(Boolean);
           }
         }
-        tempEditData.liar = cleanLiar;
-        tempEditData.hostPassword = String(tempEditData.hostPassword || "1234");
+        window.tempEditData.liar = cleanLiar;
+        window.tempEditData.hostPassword = String(window.tempEditData.hostPassword || "1234");
 
-        await set(ref(db, "party_game/gameData"), tempEditData);
+        await set(ref(db, "party_game/gameData"), window.tempEditData);
         closeAdminModal();
         alert("✅ Firebase DB에 영구 저장되었습니다! 새로고침하거나 다시 접속해도 유지됩니다.");
       } catch (err) {
@@ -1561,9 +1561,9 @@
 
     window.restoreDefaultGameData = async () => {
       if (!confirm("모든 문제와 제시어를 초기 기본값으로 되돌릴까요?")) return;
-      const keepPw = String(tempEditData.hostPassword || "1234");
-      tempEditData = JSON.parse(JSON.stringify(DEFAULT_GAME_DATA));
-      tempEditData.hostPassword = keepPw;
+      const keepPw = String(window.tempEditData.hostPassword || "1234");
+      window.tempEditData = JSON.parse(JSON.stringify(DEFAULT_GAME_DATA));
+      window.tempEditData.hostPassword = keepPw;
       renderAdminEditor();
     };
 
