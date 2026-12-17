@@ -190,9 +190,8 @@
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
 
-    // 기본 게임 데이터 초안 (슬래시 제거 완료)
     const DEFAULT_GAME_DATA = {
-      hostPassword: "04681234",
+      hostPassword: "1234",
       balance: [
         { q: "평생 한 계절로만 산다면?", a: "폭염의 한여름", b: "혹한의 한겨울" },
         { q: "수련회 장소를 고른다면?", a: "해외 선교지 풀코스 탐방", b: "국내 5성급 리조트 자유시간" },
@@ -231,7 +230,6 @@
 
     const sanitizeKey = (str) => String(str || "").trim().replace(/[.#$\[\]\/]/g, "");
 
-    // 전역 상태
     let wantsHost = new URLSearchParams(window.location.search).get("host") === "1";
     let isHostAuthenticated = sessionStorage.getItem("party_host_auth") === "true";
     let isHost = false;
@@ -257,7 +255,6 @@
 
     let liarTimerInterval = null;
 
-    // ==================== 초기화 및 DB 리스너 ====================
     async function init() {
       const dataSnap = await get(ref(db, "party_game/gameData"));
       if (!dataSnap.exists()) {
@@ -284,14 +281,13 @@
         }
         if (val.gameData) {
           state.gameData = {
-            hostPassword: val.gameData.hostPassword || "1234",
-            balance: val.gameData.balance || DEFAULT_GAME_DATA.balance,
-            liar: val.gameData.liar || DEFAULT_GAME_DATA.liar,
-            quiz: val.gameData.quiz || DEFAULT_GAME_DATA.quiz
+            hostPassword: String(val.gameData.hostPassword || "1234"),
+            balance: Array.isArray(val.gameData.balance) ? val.gameData.balance : DEFAULT_GAME_DATA.balance,
+            liar: val.gameData.liar && typeof val.gameData.liar === "object" ? val.gameData.liar : DEFAULT_GAME_DATA.liar,
+            quiz: Array.isArray(val.gameData.quiz) ? val.gameData.quiz : DEFAULT_GAME_DATA.quiz
           };
         }
 
-        // 참여자 강제 퇴장 확인
         if (!isHost && myName) {
           if (!state.players[myName] || state.players[myName].deviceId !== myDeviceId) {
             myName = "";
@@ -304,7 +300,6 @@
         render();
       });
 
-      // 초기 진입 분기
       if (wantsHost) {
         if (isHostAuthenticated) {
           showHost();
@@ -325,7 +320,6 @@
       }
     }
 
-    // ==================== 화면 전환 헬퍼 ====================
     function hideAllViews() {
       document.getElementById("view-login").classList.add("hidden");
       document.getElementById("view-host-auth").classList.add("hidden");
@@ -360,7 +354,6 @@
       render();
     }
 
-    // ==================== 로그인 / 호스트 인증 이벤트 ====================
     document.getElementById("btn-join").addEventListener("click", async () => {
       const input = document.getElementById("input-username");
       const errEl = document.getElementById("login-error");
@@ -417,7 +410,7 @@
 
     document.getElementById("btn-verify-host").addEventListener("click", () => {
       const inputPw = document.getElementById("input-host-pw").value;
-      const correctPw = state.gameData.hostPassword || "1234";
+      const correctPw = String(state.gameData.hostPassword || "1234");
       if (inputPw === correctPw) {
         isHostAuthenticated = true;
         sessionStorage.setItem("party_host_auth", "true");
@@ -434,7 +427,6 @@
       if (e.key === "Enter") document.getElementById("btn-verify-host").click();
     });
 
-    // ==================== 메인 렌더링 분기 ====================
     function render() {
       if (isHost) {
         renderHost();
@@ -443,7 +435,6 @@
       }
     }
 
-    // ==================== 호스트(TV) 렌더링 ====================
     function renderHost() {
       const playerList = Object.values(state.players);
       document.getElementById("host-player-count").textContent = playerList.length;
@@ -468,7 +459,6 @@
       else if (g === "quiz") renderHostQuiz(container, playerList);
     }
 
-    // 1) 호스트 - 대기실
     function renderHostLobby(container, playerList) {
       const joinUrl = window.location.origin + window.location.pathname;
       container.innerHTML = `
@@ -518,7 +508,6 @@
       }
     }
 
-    // 2) 호스트 - 밸런스 투표
     function renderHostBalance(container, playerList) {
       const list = state.gameData.balance || [];
       const bState = state.gameState.balance;
@@ -630,7 +619,6 @@
       `;
     }
 
-    // 3) 호스트 - TMI 퀴즈
     function renderHostTmi(container, playerList) {
       const tState = state.gameState.tmi;
       const submissions = Object.entries(tState.submissions || {});
@@ -722,13 +710,11 @@
       }
     }
 
-    // 4) 호스트 - 라이어 게임 (5분 타이머 + 시간 증감 + 동시 투표/제시어 결산)
     function renderHostLiar(container, playerList) {
       const lState = state.gameState.liar;
       const categories = Object.keys(state.gameData.liar || {});
       const phase = lState.phase || "idle";
 
-      // 투표 및 제시어 정산 계산
       const votes = lState.votes || {};
       const citizenCount = Math.max(0, playerList.length - 1);
       const voteCount = Object.keys(votes).length;
@@ -739,7 +725,6 @@
         tally[target] = (tally[target] || 0) + 1;
       });
 
-      // 최다 득표자 판별
       let maxVotes = 0;
       Object.values(tally).forEach(c => { if (c > maxVotes) maxVotes = c; });
       const topVoted = Object.keys(tally).filter(k => tally[k] === maxVotes && maxVotes > 0);
@@ -871,7 +856,6 @@
       }
     }
 
-    // 5) 호스트 - 스피드 퀴즈
     function renderHostQuiz(container, playerList) {
       const list = state.gameData.quiz || [];
       const qState = state.gameState.quiz;
@@ -879,7 +863,6 @@
       const item = list[idx] || { type: "퀴즈", q: "문제가 없습니다.", options: [], answer: "" };
 
       const answers = qState.answers || {};
-      // 현재 문제 번호(idx)에 해당하는 유효 응답만 필터링
       const validAnswers = Object.entries(answers).filter(([_, a]) => a && a.qIndex === idx);
       const answeredCount = validAnswers.length;
 
@@ -955,7 +938,6 @@
       `;
     }
 
-    // ==================== 참여자(모바일) 렌더링 ====================
     function renderPlayer() {
       const me = state.players[myName] || { name: myName, score: 0 };
       document.getElementById("player-display-name").textContent = me.name;
@@ -1146,7 +1128,6 @@
         const idx = Math.min(qState.index, Math.max(0, list.length - 1));
         const item = list[idx] || { q: "", options: [] };
         const rawAns = (qState.answers || {})[myName];
-        // 현재 문제 번호(idx)와 일치하는 응답만 유효 처리
         const myAns = rawAns && rawAns.qIndex === idx ? rawAns : null;
 
         container.innerHTML = `
@@ -1177,7 +1158,6 @@
       }
     }
 
-    // ==================== 호스트 액션 함수 ====================
     window.switchGame = async (gameName) => {
       await update(ref(db, "party_game/gameState"), { currentGame: gameName });
     };
@@ -1200,7 +1180,6 @@
       });
     };
 
-    // 밸런스 투표 액션
     window.toggleBalanceOption = async (key, val) => {
       await update(ref(db, "party_game/gameState/balance"), { [key]: val });
     };
@@ -1233,7 +1212,6 @@
       await update(ref(db, "party_game/gameState/balance"), { revealed: true });
     };
 
-    // TMI 액션
     window.startTmiQuiz = async () => {
       await remove(ref(db, "party_game/gameState/tmi/votes"));
       await update(ref(db, "party_game/gameState/tmi"), {
@@ -1276,7 +1254,6 @@
       });
     };
 
-    // 라이어 액션
     window.selectLiarCategory = async (cat) => {
       await update(ref(db, "party_game/gameState/liar"), { category: cat });
     };
@@ -1298,7 +1275,7 @@
         word: randomWord,
         liarName: randomLiar,
         phase: "discuss",
-        timerEnd: Date.now() + 300 * 1000, // 기본 5분 (300초)
+        timerEnd: Date.now() + 300 * 1000,
         liarGuess: ""
       });
     };
@@ -1334,16 +1311,13 @@
       const normalize = (s) => String(s || "").replace(/\s+/g, "").toLowerCase();
       const liarGuessedRight = normalize(lState.liarGuess) === normalize(lState.word);
 
-      // 점수 지급
       if (!liarCaught || liarGuessedRight) {
-        // 라이어 승리 (+30점)
         if (state.players[lState.liarName]) {
           await update(ref(db, `party_game/players/${lState.liarName}`), {
             score: (state.players[lState.liarName].score || 0) + 30
           });
         }
       } else {
-        // 시민 승리 (라이어를 맞힌 시민 각 +20점)
         for (const [voter, target] of Object.entries(votes)) {
           if (target === lState.liarName && state.players[voter]) {
             await update(ref(db, `party_game/players/${voter}`), {
@@ -1356,7 +1330,6 @@
       await update(ref(db, "party_game/gameState/liar"), { phase: "revealed" });
     };
 
-    // 스피드 퀴즈 액션
     window.changeQuizIndex = async (newIdx) => {
       await remove(ref(db, "party_game/gameState/quiz/answers"));
       await update(ref(db, "party_game/gameState/quiz"), {
@@ -1391,7 +1364,6 @@
       await update(ref(db, "party_game/gameState/quiz"), { revealed: true });
     };
 
-    // ==================== 참여자 액션 함수 ====================
     window.submitBalanceVote = async (choice) => {
       await update(ref(db, "party_game/gameState/balance/votes"), { [myName]: choice });
     };
@@ -1461,12 +1433,12 @@
                   <span class="text-xs font-bold text-indigo-400">문항 ${i + 1}</span>
                   <button onclick="removeBalanceItem(${i})" class="text-xs text-rose-400 hover:underline">삭제</button>
                 </div>
-                <input type="text" value="${item.q.replace(/"/g, '&quot;')}" onchange="tempEditData.balance[${i}].q = this.value"
+                <input type="text" value="${item.q.replace(/"/g, '&quot;')}" oninput="tempEditData.balance[${i}].q = this.value"
                   placeholder="질문 내용" class="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-white" />
                 <div class="grid grid-cols-2 gap-2">
-                  <input type="text" value="${item.a.replace(/"/g, '&quot;')}" onchange="tempEditData.balance[${i}].a = this.value"
+                  <input type="text" value="${item.a.replace(/"/g, '&quot;')}" oninput="tempEditData.balance[${i}].a = this.value"
                     placeholder="선택지 A" class="px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-blue-300" />
-                  <input type="text" value="${item.b.replace(/"/g, '&quot;')}" onchange="tempEditData.balance[${i}].b = this.value"
+                  <input type="text" value="${item.b.replace(/"/g, '&quot;')}" oninput="tempEditData.balance[${i}].b = this.value"
                     placeholder="선택지 B" class="px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-rose-300" />
                 </div>
               </div>
@@ -1487,7 +1459,7 @@
                   <button onclick="removeLiarCat('${cat}')" class="text-xs text-rose-400 hover:underline">카테고리 삭제</button>
                 </div>
                 <input type="text" value="${tempEditData.liar[cat].join(', ')}"
-                  onchange="tempEditData.liar['${cat}'] = this.value.split(',').map(s => s.trim()).filter(Boolean)"
+                  oninput="tempEditData.liar['${cat}'] = this.value.split(',').map(s => s.trim()).filter(Boolean)"
                   placeholder="단어를 쉼표(,)로 구분해 입력"
                   class="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-white" />
               </div>
@@ -1508,15 +1480,15 @@
                   <button onclick="removeQuizItem(${i})" class="text-xs text-rose-400 hover:underline">삭제</button>
                 </div>
                 <div class="grid grid-cols-4 gap-2">
-                  <input type="text" value="${item.type}" onchange="tempEditData.quiz[${i}].type = this.value"
+                  <input type="text" value="${item.type}" oninput="tempEditData.quiz[${i}].type = this.value"
                     placeholder="유형 (초성/성경)" class="px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-slate-300" />
-                  <input type="text" value="${item.q.replace(/"/g, '&quot;')}" onchange="tempEditData.quiz[${i}].q = this.value"
+                  <input type="text" value="${item.q.replace(/"/g, '&quot;')}" oninput="tempEditData.quiz[${i}].q = this.value"
                     placeholder="문제 질문" class="col-span-3 px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-white" />
                 </div>
                 <input type="text" value="${item.options.join(', ')}"
-                  onchange="tempEditData.quiz[${i}].options = this.value.split(',').map(s => s.trim()).filter(Boolean)"
+                  oninput="tempEditData.quiz[${i}].options = this.value.split(',').map(s => s.trim()).filter(Boolean)"
                   placeholder="보기 4개를 쉼표(,)로 구분해 입력" class="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-slate-300" />
-                <input type="text" value="${item.answer.replace(/"/g, '&quot;')}" onchange="tempEditData.quiz[${i}].answer = this.value.trim()"
+                <input type="text" value="${item.answer.replace(/"/g, '&quot;')}" oninput="tempEditData.quiz[${i}].answer = this.value.trim()"
                   placeholder="정답 (보기 중 하나와 정확히 일치해야 함)" class="w-full px-3 py-2 bg-slate-800 border border-emerald-700/60 rounded-lg text-sm text-emerald-300" />
               </div>
             `).join("")}
@@ -1530,8 +1502,8 @@
           <div class="p-6 bg-slate-900 border border-slate-700 rounded-xl max-w-md mx-auto space-y-4">
             <h3 class="text-lg font-bold text-white">🔐 호스트 전광판 입장 비밀번호 설정</h3>
             <p class="text-xs text-slate-400">참여자들이 호스트 화면으로 들어오는 것을 방지하기 위한 비밀번호입니다.</p>
-            <input type="text" value="${tempEditData.hostPassword || '1234'}"
-              onchange="tempEditData.hostPassword = this.value.trim() || '1234'"
+            <input type="text" value="${String(tempEditData.hostPassword || '1234')}"
+              oninput="tempEditData.hostPassword = this.value.trim() || '1234'"
               placeholder="새 비밀번호 입력"
               class="w-full px-4 py-3 bg-slate-800 border border-slate-600 rounded-xl text-white font-bold text-lg" />
           </div>
@@ -1567,14 +1539,29 @@
     };
 
     window.saveAdminData = async () => {
-      await set(ref(db, "party_game/gameData"), tempEditData);
-      closeAdminModal();
-      alert("저장되었으며 실시간 전광판에 즉시 반영되었습니다!");
+      try {
+        const cleanLiar = {};
+        for (const [k, v] of Object.entries(tempEditData.liar || {})) {
+          const safeKey = sanitizeKey(k);
+          if (safeKey && Array.isArray(v)) {
+            cleanLiar[safeKey] = v.filter(Boolean);
+          }
+        }
+        tempEditData.liar = cleanLiar;
+        tempEditData.hostPassword = String(tempEditData.hostPassword || "1234");
+
+        await set(ref(db, "party_game/gameData"), tempEditData);
+        closeAdminModal();
+        alert("✅ Firebase DB에 영구 저장되었습니다! 새로고침하거나 다시 접속해도 유지됩니다.");
+      } catch (err) {
+        console.error("저장 실패:", err);
+        alert("❌ 저장에 실패했습니다: " + err.message);
+      }
     };
 
     window.restoreDefaultGameData = async () => {
       if (!confirm("모든 문제와 제시어를 초기 기본값으로 되돌릴까요?")) return;
-      const keepPw = tempEditData.hostPassword || "1234";
+      const keepPw = String(tempEditData.hostPassword || "1234");
       tempEditData = JSON.parse(JSON.stringify(DEFAULT_GAME_DATA));
       tempEditData.hostPassword = keepPw;
       renderAdminEditor();
